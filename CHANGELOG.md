@@ -3,6 +3,11 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.0.2] – 2026-10-30
+
+### Ändrat
+- Installationsprogrammet är nu litet (några MB i stället för 45 MB). Om .NET 10 Desktop Runtime saknas hämtas och installeras den automatiskt från Microsoft under installationen.
+
 ## [1.0.1] – 2026-10-30
 
 ### Nytt

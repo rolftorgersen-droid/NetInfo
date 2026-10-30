@@ -1,7 +1,8 @@
 ; =====================================================================
 ;  NetInfo – installationsprogram (Inno Setup 6)
 ;  Versionen skickas in från bygget: ISCC /DMyAppVersion=1.0.1 NetInfo.iss
-;  Programfilerna förväntas i ..\publish-installer (self-contained, kräver inte .NET).
+;  Programfilerna förväntas i ..\publish-installer (kräver .NET 10 Desktop Runtime, som hämtas
+;  automatiskt från Microsoft under installationen om den saknas).
 ; =====================================================================
 
 #ifndef MyAppVersion
@@ -67,6 +68,69 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+const
+  RuntimeUrl = 'https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe';
+
+var
+  DownloadPage: TDownloadWizardPage;
+
+{ Finns .NET 10 Desktop Runtime (x64)? }
+function HasDesktopRuntime: Boolean;
+var
+  FindRec: TFindRec;
+begin
+  Result := False;
+  if FindFirst(ExpandConstant('{commonpf64}\dotnet\shared\Microsoft.WindowsDesktop.App\10.*'), FindRec) then
+  begin
+    try
+      repeat
+        if FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0 then
+          Result := True;
+      until Result or not FindNext(FindRec);
+    finally
+      FindClose(FindRec);
+    end;
+  end;
+end;
+
+procedure InitializeWizard;
+begin
+  DownloadPage := CreateDownloadPage(SetupMessage(msgWizardPreparing), 'Hämtar .NET 10 Desktop Runtime från Microsoft…', nil);
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  ResultCode: Integer;
+begin
+  Result := True;
+  if (CurPageID = wpReady) and not HasDesktopRuntime then
+  begin
+    DownloadPage.Clear;
+    DownloadPage.Add(RuntimeUrl, 'windowsdesktop-runtime-10-x64.exe', '');
+    DownloadPage.Show;
+    try
+      try
+        DownloadPage.Download;
+        DownloadPage.SetText('Installerar .NET 10 Desktop Runtime…', 'Det kan ta en minut.');
+        if not Exec(ExpandConstant('{tmp}\windowsdesktop-runtime-10-x64.exe'), '/install /quiet /norestart', '', SW_SHOW, ewWaitUntilTerminated, ResultCode)
+           or not ((ResultCode = 0) or (ResultCode = 3010) or (ResultCode = 1638)) then
+        begin
+          MsgBox('.NET 10 Desktop Runtime kunde inte installeras (kod ' + IntToStr(ResultCode) + ').' + #13#10 +
+                 'Installera den från https://dotnet.microsoft.com/download/dotnet/10.0 och kör sedan installationen igen.', mbError, MB_OK);
+          Result := False;
+        end;
+      except
+        MsgBox('Kunde inte hämta .NET 10 Desktop Runtime:' + #13#10 + GetExceptionMessage + #13#10#13#10 +
+               'Kontrollera internetanslutningen, eller installera den från https://dotnet.microsoft.com/download/dotnet/10.0.', mbError, MB_OK);
+        Result := False;
+      end;
+    finally
+      DownloadPage.Hide;
+    end;
+  end;
+end;
 
 [UninstallDelete]
 ; Cache för tillverkaruppslag och ikonkopia

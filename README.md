@@ -37,12 +37,12 @@ När du ansluter till ett nätverk kan NetInfo köra en diagnos som pekar ut fla
   Windows räknar Wi-Fi-skanning som platsinformation. NetInfo använder inte din position.
 
 ## Installera
-Ladda ned `NetInfo-Setup-x.y.z.exe` och kör den. Installationsprogrammet innehåller allt som behövs (.NET behöver inte vara installerat)
-och lägger NetInfo på Start-menyn. Avinstallera via Inställningar → Appar.
+Ladda ned `NetInfo-Setup-x.y.z.exe` och kör den. Saknas .NET 10 Desktop Runtime hämtar installationsprogrammet den automatiskt från Microsoft.
+NetInfo läggs på Start-menyn. Avinstallera via Inställningar → Appar.
 
 Installationsprogrammet byggs automatiskt: **Actions → senaste körningen → Artifacts → NetInfo-Setup-x.y.z**.
 Vill du bygga det själv: installera [Inno Setup 6](https://jrsoftware.org/isinfo.php), publicera till `publish-installer` och kör
-`ISCC /DMyAppVersion=1.0.1 installer\NetInfo.iss`.
+`ISCC /DMyAppVersion=1.0.2 installer\NetInfo.iss`.
 
 ## Bygga och köra
 Öppna `NetInfo.slnx` i Visual Studio 2022 (17.14+) eller Visual Studio 2026 och tryck F5, eller:

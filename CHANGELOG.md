@@ -3,6 +3,12 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.0.1] – 2026-10-30
+
+### Nytt
+- Installationsprogram (`NetInfo-Setup-1.0.1.exe`) byggt med Inno Setup. Programmet är fristående och kräver inte att .NET är installerat. Skapar genväg på Start-menyn (och valfritt på skrivbordet) och kan avinstalleras via Inställningar → Appar.
+- GitHub Actions bygger installationsprogrammet automatiskt vid varje push.
+
 ## [1.0.0] – 2026-10-30
 
 Första versionen.

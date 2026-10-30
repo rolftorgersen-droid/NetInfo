@@ -19,10 +19,50 @@ jobs:
       - name: Bygg (Release)
         run: dotnet build src/NetInfo/NetInfo.csproj -c Release
 
-      - name: Publicera exe
+      - name: Publicera exe (kräver .NET 10)
         run: dotnet publish src/NetInfo/NetInfo.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
 
       - uses: actions/upload-artifact@v4
         with:
           name: NetInfo-win-x64
           path: publish/
+
+      # ---------------- Installationsprogram ----------------
+      - name: Publicera för installationsprogram (fristående, kräver inte .NET)
+        run: dotnet publish src/NetInfo/NetInfo.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o publish-installer
+
+      - name: Läs versionsnummer
+        id: ver
+        shell: pwsh
+        run: |
+          [xml]$props = Get-Content Directory.Build.props
+          $v = ($props.Project.PropertyGroup | Where-Object { $_.VersionPrefix }).VersionPrefix
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Version $v"
+
+      - name: Installera Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          "ISCC=$iscc" >> $env:GITHUB_ENV
+          $lang = Join-Path (Split-Path $iscc) "Languages\Swedish.isl"
+          if (-not (Test-Path $lang)) {
+            foreach ($u in @(
+              "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Swedish.isl",
+              "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/Swedish.isl")) {
+              try { Invoke-WebRequest $u -OutFile installer\Swedish.isl -ErrorAction Stop; Write-Host "Hämtade $u"; break } catch { Write-Host "Fanns inte: $u" }
+            }
+          }
+
+      - name: Bygg installationsprogram
+        shell: pwsh
+        run: '& $env:ISCC "/DMyAppVersion=${{ steps.ver.outputs.version }}" installer\NetInfo.iss'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NetInfo-Setup-${{ steps.ver.outputs.version }}
+          path: installer-output/*.exe

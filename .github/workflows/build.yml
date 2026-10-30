@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -66,3 +69,20 @@ jobs:
         with:
           name: NetInfo-Setup-${{ steps.ver.outputs.version }}
           path: installer-output/*.exe
+
+      # Publicera installationsprogrammet som GitHub-release (en per version) vid push till main.
+      - name: Publicera release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $tag = "v$v"
+          $exe = "installer-output\NetInfo-Setup-$v.exe"
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $exe --clobber
+          } else {
+            gh release create $tag $exe --title "NetInfo $v" --notes "Installationsprogram för NetInfo $v. Se CHANGELOG.md för ändringar." --target $env:GITHUB_SHA
+          }

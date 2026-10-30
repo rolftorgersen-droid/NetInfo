@@ -1,0 +1,108 @@
+<UserControl x:Class="NetInfo.Views.DiagnosisView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:NetInfo.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="34,30,34,34">
+
+            <Grid Margin="0,0,0,22">
+                <StackPanel>
+                    <TextBlock Text="Diagnos &amp; förslag" Style="{StaticResource H1}" />
+                    <TextBlock Text="Mäter hela vägen från datorn ut på internet, hittar flaskhalsen och föreslår förbättringar." Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <CheckBox x:Name="SpeedCheck" Content="Med hastighetstest" IsChecked="True" VerticalAlignment="Center" Margin="0,0,14,0"
+                              ToolTip="Laddar ned och upp data i cirka 15 sekunder för att jämföra internethastigheten med den lokala länken." />
+                    <Button x:Name="SaveButton" Content="Spara rapport" Click="Save_Click" Margin="0,0,10,0" IsEnabled="False" />
+                    <Button x:Name="CopyButton" Content="Kopiera" Click="Copy_Click" Margin="0,0,10,0" IsEnabled="False" />
+                    <Button x:Name="RunButton" Content="Starta diagnos" Style="{StaticResource PrimaryButton}" Click="Run_Click" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Betyg + flaskhals -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="300" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel Orientation="Horizontal">
+                        <Grid Width="120" Height="120">
+                            <ctl:ScoreRing x:Name="Ring" />
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock x:Name="ScoreText" Text="–" FontSize="38" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                <TextBlock Text="av 100" Style="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,-4,0,0" />
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel VerticalAlignment="Center" Margin="18,0,0,0" Width="130">
+                            <TextBlock Text="NÄTVERKSBETYG" Style="{StaticResource Label}" />
+                            <TextBlock x:Name="VerdictText" Text="Inte mätt" Style="{StaticResource H2}" FontSize="17" TextWrapping="Wrap" Margin="0,6,0,0" />
+                            <TextBlock x:Name="WhenText" Text="" Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="FLASKHALS" Style="{StaticResource Label}" />
+                        <TextBlock x:Name="BottleneckText" Text="Tryck på Starta diagnos. Mätningen tar cirka 30 sekunder (10 utan hastighetstest)."
+                                   Style="{StaticResource H2}" FontSize="16" FontWeight="Normal" TextWrapping="Wrap" Margin="0,8,0,0" />
+                        <StackPanel x:Name="ProgressPanel" Visibility="Collapsed" Margin="0,14,0,0">
+                            <TextBlock x:Name="StepText" Text="" Style="{StaticResource Muted}" />
+                            <ProgressBar x:Name="Progress" Height="6" Maximum="1" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Kedjan -->
+            <TextBlock Text="Vägen ut på internet" Style="{StaticResource H2}" FontSize="17" Margin="0,26,0,12" />
+            <Grid x:Name="ChainGrid" />
+
+            <!-- Fynd -->
+            <Grid Margin="0,26,0,12">
+                <TextBlock Text="Fynd och förslag" Style="{StaticResource H2}" FontSize="17" VerticalAlignment="Center" />
+                <TextBlock x:Name="FindingCount" Text="" Style="{StaticResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock x:Name="NoFindings" Text="Inga resultat ännu." Style="{StaticResource Muted}" />
+            <ItemsControl x:Name="Findings">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="5" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Background="{Binding Brush}" CornerRadius="12,0,0,12" />
+                                <Grid Grid.Column="1" Margin="16,14,18,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="30" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Icon}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17"
+                                               Foreground="{Binding Brush}" Margin="0,2,0,0" />
+                                    <StackPanel Grid.Column="1">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Style="{StaticResource Pill}" Margin="0,0,8,0">
+                                                <TextBlock Text="{Binding Area}" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                                            </Border>
+                                            <TextBlock Text="{Binding Title}" Style="{StaticResource H2}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="13" Margin="0,6,0,0" />
+                                        <Border Visibility="{Binding AdviceVisibility}" Margin="0,10,0,0" Padding="12,8" CornerRadius="8" Background="{StaticResource Surface2Brush}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE82F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{StaticResource WarnBrush}" Margin="0,2,10,0" VerticalAlignment="Top" />
+                                                <TextBlock Text="{Binding Advice}" TextWrapping="Wrap" FontSize="13" MaxWidth="900" />
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

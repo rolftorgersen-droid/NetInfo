@@ -1,0 +1,194 @@
+using System.Net.NetworkInformation;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using NetInfo.Infrastructure;
+using NetInfo.Services;
+
+namespace NetInfo.Views;
+
+public partial class OverviewView : UserControl
+{
+    public sealed record AdapterRow(
+        string Name, string Description, string Type, string Speed, string Mac,
+        string IPv4, string IPv6, string Gateway, string Dns, string Dhcp, Visibility PrimaryVisibility);
+
+    private bool _busy;
+    private DateTime _lastAutoRefresh;
+    private string _report = "";
+
+    public OverviewView()
+    {
+        InitializeComponent();
+        Loaded += OverviewView_Loaded;
+        Unloaded += (_, _) => NetworkChange.NetworkAddressChanged -= OnNetworkChanged;
+    }
+
+    private async void OverviewView_Loaded(object sender, RoutedEventArgs e)
+    {
+        NetworkChange.NetworkAddressChanged -= OnNetworkChanged;
+        NetworkChange.NetworkAddressChanged += OnNetworkChanged;
+        if (_report.Length == 0) await RefreshAsync();
+    }
+
+    private void OnNetworkChanged(object? sender, EventArgs e)
+    {
+        Dispatcher.InvokeAsync(async () =>
+        {
+            if ((DateTime.Now - _lastAutoRefresh).TotalSeconds < 3) return;
+            _lastAutoRefresh = DateTime.Now;
+            await Task.Delay(1500); // låt nätverket stabilisera sig
+            await RefreshAsync();
+        });
+    }
+
+    private async void Refresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
+
+    private void Copy_Click(object sender, RoutedEventArgs e)
+    {
+        if (_report.Length == 0) return;
+        try
+        {
+            Clipboard.SetText(_report);
+        }
+        catch
+        {
+            // Urklipp kan vara låst av annat program.
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (_busy) return;
+        _busy = true;
+        RefreshButton.IsEnabled = false;
+        try
+        {
+            // --- Lokala uppgifter (snabbt) ---
+            var adapters = NetworkInfoService.GetAdapters();
+            Adapters.ItemsSource = adapters.Select(ToRow).ToList();
+            NoAdapters.Visibility = adapters.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            var primary = adapters.FirstOrDefault(a => a.IsPrimary) ?? adapters.FirstOrDefault();
+            LocalIpText.Text = primary?.IPv4.FirstOrDefault()?.Split('/')[0] ?? "–";
+            LocalSub.Text = primary is null ? "" : $"{primary.Type} · {primary.Name}";
+
+            var gw = NetworkInfoService.GetDefaultGateway();
+            GatewayText.Text = gw ?? "Ingen";
+            GatewaySub.Text = gw is null ? "Ingen router hittades" : "Mäter svarstid…";
+
+            OnlineText.Text = "Kontrollerar…";
+            OnlineDot.Fill = Res("MutedBrush");
+            OnlineSub.Text = "";
+            PublicIpText.Text = "Hämtar…";
+            IspText.Text = "";
+
+            // --- Anslutning (Wi-Fi eller kabel) ---
+            WifiConnection? wifi = primary?.Type == "Wi-Fi" ? await Task.Run(WlanService.GetCurrentConnection) : null;
+            ShowConnection(primary, wifi);
+
+            // --- Nätverksanrop parallellt ---
+            var onlineTask = NetworkInfoService.HasInternetAsync();
+            var publicTask = NetworkInfoService.GetPublicInfoAsync();
+            var gwTask = gw is null ? Task.FromResult<PingResult?>(null)
+                : PingService.PingAsync(gw, 1500).ContinueWith(t => t.IsCompletedSuccessfully ? t.Result : (PingResult?)null);
+
+            await Task.WhenAll(onlineTask, publicTask, gwTask);
+
+            bool online = onlineTask.Result;
+            OnlineText.Text = online ? "Ansluten" : "Ingen kontakt";
+            OnlineDot.Fill = Res(online ? "GoodBrush" : "BadBrush");
+            OnlineSub.Text = online ? "Internet nås utan problem" : "Kontrollera kabel/Wi-Fi och router";
+
+            var pub = publicTask.Result;
+            PublicIpText.Text = pub?.Ip ?? "Okänd";
+            IspText.Text = pub is null ? "" : string.Join(" · ", new[] { pub.Isp, pub.City }.Where(s => !string.IsNullOrEmpty(s)));
+
+            var gp = gwTask.Result;
+            if (gw is not null)
+                GatewaySub.Text = gp is { Success: true } ? $"Svarar på {Format.Ms(gp.Value.RoundtripMs)}" : "Svarar inte på ping";
+
+            _report = BuildReport(online, pub, gw, gp, adapters);
+        }
+        finally
+        {
+            RefreshButton.IsEnabled = true;
+            _busy = false;
+        }
+    }
+
+    private void Diagnose_Click(object sender, RoutedEventArgs e) => MainWindow.GoTo("Diagnosis");
+
+    private void ShowConnection(AdapterInfo? primary, WifiConnection? wifi)
+    {
+        ConnFacts.Children.Clear();
+        if (primary is null)
+        {
+            ConnLabel.Text = "ANSLUTNING";
+            ConnTitle.Text = "Inte ansluten";
+            ConnSub.Text = "Inget nätverkskort med router hittades.";
+            ConnBars.Bars = 0;
+            return;
+        }
+        if (wifi is not null)
+        {
+            ConnLabel.Text = "WI-FI";
+            ConnTitle.Text = wifi.Ssid;
+            ConnSub.Text = $"{wifi.Rssi} dBm · {WlanService.RssiText(wifi.Rssi)} signal ({wifi.SignalQuality} %)";
+            ConnBars.Bars = WlanService.RssiBars(wifi.Rssi);
+            Fact("Band", wifi.Band);
+            Fact("Kanal", wifi.Channel > 0 ? wifi.Channel.ToString() : "–");
+            Fact("Standard", wifi.PhyType);
+            Fact("Länk", $"{Format.Mbps(wifi.TxMbps)} Mbit/s");
+            Fact("Säkerhet", wifi.Auth);
+            return;
+        }
+        ConnLabel.Text = primary.Type.ToUpperInvariant();
+        ConnTitle.Text = primary.Type.StartsWith("Ethernet") ? $"Kabel · {Format.LinkSpeed(primary.SpeedBps)}" : primary.Type;
+        ConnSub.Text = primary.Description;
+        ConnBars.Bars = primary.SpeedBps >= 1_000_000_000 ? 4 : primary.SpeedBps >= 100_000_000 ? 2 : 1;
+        Fact("Kort", primary.Name);
+        Fact("MAC", primary.Mac);
+    }
+
+    private void Fact(string label, string value)
+    {
+        var sp = new StackPanel { Margin = new Thickness(0, 0, 22, 4) };
+        sp.Children.Add(new TextBlock { Text = label.ToUpperInvariant(), Style = (Style)FindResource("Label") });
+        sp.Children.Add(new TextBlock { Text = value, FontSize = 13.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 2, 0, 0) });
+        ConnFacts.Children.Add(sp);
+    }
+
+    private static AdapterRow ToRow(AdapterInfo a) => new(
+        a.Name, a.Description, a.Type, Format.LinkSpeed(a.SpeedBps), a.Mac,
+        a.IPv4.Count == 0 ? "–" : string.Join("\n", a.IPv4),
+        a.IPv6.Count == 0 ? "–" : string.Join("\n", a.IPv6),
+        a.Gateways.Count == 0 ? "–" : string.Join("\n", a.Gateways),
+        a.DnsServers.Count == 0 ? "–" : string.Join("\n", a.DnsServers),
+        a.Dhcp switch { true => "Ja (automatisk)", false => "Nej (statisk)", null => "–" },
+        a.IsPrimary ? Visibility.Visible : Visibility.Collapsed);
+
+    private static string BuildReport(bool online, PublicInfo? pub, string? gw, PingResult? gp, IReadOnlyList<AdapterInfo> adapters)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine($"{AppInfo.Name} {AppInfo.DisplayVersion} – nätverksrapport {DateTime.Now:yyyy-MM-dd HH:mm}");
+        sb.AppendLine(new string('-', 60));
+        sb.AppendLine($"Internet:      {(online ? "Ansluten" : "Ingen kontakt")}");
+        sb.AppendLine($"Offentlig IP:  {pub?.Ip ?? "okänd"} {(pub?.Isp is null ? "" : $"({pub.Isp})")}");
+        sb.AppendLine($"Router:        {gw ?? "ingen"} {(gp is { Success: true } ? $"– {Format.Ms(gp.Value.RoundtripMs)}" : "")}");
+        foreach (var a in adapters)
+        {
+            sb.AppendLine();
+            sb.AppendLine($"[{a.Name}] {a.Type} – {a.Description}");
+            sb.AppendLine($"  Hastighet: {Format.LinkSpeed(a.SpeedBps)}   MAC: {a.Mac}   DHCP: {a.Dhcp?.ToString() ?? "–"}");
+            sb.AppendLine($"  IPv4:      {string.Join(", ", a.IPv4)}");
+            sb.AppendLine($"  IPv6:      {string.Join(", ", a.IPv6)}");
+            sb.AppendLine($"  Gateway:   {string.Join(", ", a.Gateways)}");
+            sb.AppendLine($"  DNS:       {string.Join(", ", a.DnsServers)}");
+        }
+        return sb.ToString();
+    }
+
+    private static Brush Res(string key) => (Brush)Application.Current.Resources[key];
+}

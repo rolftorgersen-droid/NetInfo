@@ -128,13 +128,15 @@ public partial class MainWindow : Window
                 return;
             }
             // Kom ihåg nätet direkt, så att frågan bara visas en gång per nät.
+            bool firstStart = settings.KnownNetworks.Count == 0 && HistoryStore.All.Count == 0;
             settings.KnownNetworks.Add(id.Key);
             settings.Save();
             if (!settings.SuggestCheckOnNewNetwork) return;
 
-            NewNetHeading.Text = id.IsWifi && !id.Name.StartsWith("Wi-Fi via")
-                ? $"Ansluten till ett nytt nätverk: {id.Name}"
-                : $"Ansluten till ett nytt nätverk ({id.Name})";
+            string name = id.IsWifi && !id.Name.StartsWith("Wi-Fi via") ? id.Name : $"nätverket ({id.Name})";
+            NewNetHeading.Text = firstStart
+                ? $"Välkommen! Vill du göra en snabbkoll av {name}?"
+                : $"Ansluten till ett nytt nätverk: {name}";
             NewNetBar.Visibility = Visibility.Visible;
         }
         catch

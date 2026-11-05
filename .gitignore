@@ -430,3 +430,4 @@ publish/
 publish-installer/
 installer-output/
 installer/Swedish.isl
+src/NetInfo/Assets/oui.txt.gz

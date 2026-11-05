@@ -82,7 +82,13 @@ public static class WlanService
         return result;
     }
 
-    /// <summary>Aktuell Wi-Fi-anslutning, eller null om datorn inte är ansluten via Wi-Fi.</summary>
+    /// <summary>Är något Wi-Fi-kort anslutet (fungerar även utan platsåtkomst)?</summary>
+    public static bool IsAnyConnected() => GetInterfaces().Any(i => i.Connected);
+
+    /// <summary>
+    /// Aktuell Wi-Fi-anslutning, eller null om datorn inte är ansluten via Wi-Fi.
+    /// Kastar <see cref="WifiAccessDeniedException"/> om Windows nekar åtkomst (platstjänster avstängda).
+    /// </summary>
     public static WifiConnection? GetCurrentConnection()
     {
         var iface = GetInterfaces().FirstOrDefault(i => i.Connected);
@@ -91,8 +97,10 @@ public static class WlanService
         try
         {
             var guid = iface.Id;
-            if (WlanQueryInterface(h, ref guid, OPCODE_CURRENT_CONNECTION, IntPtr.Zero, out _, out var p, out _) != ERROR_SUCCESS)
-                return null;
+            int rc = WlanQueryInterface(h, ref guid, OPCODE_CURRENT_CONNECTION, IntPtr.Zero, out _, out var p, out _);
+            // Windows 11 24H2+: utan platsåtkomst nekas även uppgifterna om den egna anslutningen.
+            if (rc == ERROR_ACCESS_DENIED) throw new WifiAccessDeniedException();
+            if (rc != ERROR_SUCCESS) return null;
             WifiConnection conn;
             try
             {
@@ -100,6 +108,8 @@ public static class WlanService
                 const int a = 520; // WLAN_ASSOCIATION_ATTRIBUTES
                 var ssid = ReadSsid(p + a);
                 var bssid = ReadMac(p + a + 40);
+                // Vissa Windows-versioner lämnar namnet tomt i stället för att neka åtkomst.
+                if (ssid.Length == 0 && bssid == "00:00:00:00:00:00") throw new WifiAccessDeniedException();
                 int phy = Marshal.ReadInt32(p, a + 48);
                 int quality = Marshal.ReadInt32(p, a + 56);
                 double rx = (uint)Marshal.ReadInt32(p, a + 60) / 1000.0;
@@ -415,6 +425,7 @@ public static class WlanService
         2 => "TKIP",
         4 => "AES (CCMP)",
         8 => "AES (GCMP)",
+        10 => "AES-256 (CCMP)",
         9 => "AES-256 (GCMP)",
         _ => "Okänd",
     };

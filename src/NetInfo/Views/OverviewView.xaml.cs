@@ -85,8 +85,20 @@ public partial class OverviewView : UserControl
             IspText.Text = "";
 
             // --- Anslutning (Wi-Fi eller kabel) ---
-            WifiConnection? wifi = primary?.Type == "Wi-Fi" ? await Task.Run(WlanService.GetCurrentConnection) : null;
-            ShowConnection(primary, wifi);
+            WifiConnection? wifi = null;
+            bool denied = false;
+            if (primary?.Type == "Wi-Fi")
+            {
+                try { wifi = await Task.Run(WlanService.GetCurrentConnection); }
+                catch (WifiAccessDeniedException) { denied = true; }
+            }
+            ShowConnection(primary, wifi, denied);
+
+            // Routerns modell och webbsida (UPnP) – i bakgrunden, det tar några sekunder.
+            _routerUrl = gw is null ? null : $"http://{gw}/";
+            RouterLink.IsEnabled = gw is not null;
+            RouterModel.Visibility = Visibility.Collapsed;
+            if (gw is not null) _ = ShowRouterModelAsync(gw);
 
             // --- Nätverksanrop parallellt ---
             var onlineTask = NetworkInfoService.HasInternetAsync();
@@ -120,9 +132,43 @@ public partial class OverviewView : UserControl
 
     private void Diagnose_Click(object sender, RoutedEventArgs e) => MainWindow.GoTo("Diagnosis");
 
-    private void ShowConnection(AdapterInfo? primary, WifiConnection? wifi)
+    private string? _routerUrl;
+
+    private async Task ShowRouterModelAsync(string gw)
+    {
+        try
+        {
+            var igd = await UpnpService.FindGatewayAsync(gw);
+            if (igd is null) return;
+            if (igd.Model is { Length: > 0 } m)
+            {
+                RouterModel.Text = m;
+                RouterModel.ToolTip = string.Join("\n", new[] { igd.FriendlyName, igd.Manufacturer, igd.ModelName, igd.ModelNumber }
+                    .Where(x => !string.IsNullOrWhiteSpace(x)).Distinct());
+                RouterModel.Visibility = Visibility.Visible;
+            }
+            if (igd.PresentationUrl is { Length: > 0 } url && igd.Ip == gw) _routerUrl = url;
+        }
+        catch { /* UPnP avstängt */ }
+    }
+
+    private void RouterLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (_routerUrl is not null) Infrastructure.Native.Open(_routerUrl);
+    }
+
+    private void ShowConnection(AdapterInfo? primary, WifiConnection? wifi, bool denied = false)
     {
         ConnFacts.Children.Clear();
+        if (denied && primary is not null)
+        {
+            ConnLabel.Text = "WI-FI";
+            ConnTitle.Text = "Ansluten via Wi-Fi";
+            ConnSub.Text = "Windows döljer signal och nätverksnamn tills platsåtkomst är tillåten – se Wi-Fi & signal.";
+            ConnBars.Bars = 0;
+            Fact("Kort", primary.Description);
+            return;
+        }
         if (primary is null)
         {
             ConnLabel.Text = "ANSLUTNING";

@@ -4,7 +4,7 @@
         Title="NetInfo"
         Icon="Assets/NetInfo.ico"
         Width="1240" Height="820" MinWidth="1020" MinHeight="680"
-        WindowStartupLocation="CenterScreen"
+        WindowStartupLocation="Manual"
         Background="{StaticResource BgBrush}"
         FontFamily="{StaticResource UiFont}"
         Foreground="{StaticResource TextBrush}"
@@ -63,6 +63,9 @@
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Tag="Wifi" Checked="Nav_Checked">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE701;" /><TextBlock Text="Wi-Fi &amp; signal" /></StackPanel>
                     </RadioButton>
+                    <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Tag="Walk" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE707;" /><TextBlock Text="Signalvandring" /></StackPanel>
+                    </RadioButton>
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Tag="Devices" Checked="Nav_Checked">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE8CE;" /><TextBlock Text="Enheter i nätet" /></StackPanel>
                     </RadioButton>
@@ -81,6 +84,9 @@
                     </RadioButton>
 
                     <TextBlock Text="ÖVRIGT" Style="{StaticResource Label}" Margin="12,22,0,8" />
+                    <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Tag="Settings" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE713;" /><TextBlock Text="Inställningar" /></StackPanel>
+                    </RadioButton>
                     <RadioButton x:Name="NavAbout" Style="{StaticResource NavButton}" GroupName="Nav" Tag="About" Checked="Nav_Checked">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE946;" /><TextBlock Text="Om NetInfo" /></StackPanel>
                     </RadioButton>
@@ -89,6 +95,42 @@
         </Border>
 
         <!-- ================= Innehåll ================= -->
-        <ContentControl x:Name="Host" Grid.Column="1" Focusable="False" />
+        <DockPanel Grid.Column="1">
+            <!-- Ny version -->
+            <Border x:Name="UpdateBar" DockPanel.Dock="Top" Visibility="Collapsed" Background="#1A3B82F6" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="18,10">
+                <DockPanel>
+                    <StackPanel x:Name="UpdateButtons" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource PrimaryButton}" Content="Installera nu" Click="UpdateInstall_Click" />
+                        <Button Content="Nyheter" Margin="8,0,0,0" Click="UpdateNotes_Click" />
+                        <Button Style="{StaticResource GhostButton}" Content="Senare" Margin="4,0,0,0" Click="UpdateLater_Click" />
+                        <Button Style="{StaticResource GhostButton}" Content="Hoppa över" Click="UpdateSkip_Click" ToolTip="Påminn inte om den här versionen" />
+                    </StackPanel>
+                    <TextBlock Text="&#xE896;" FontFamily="{StaticResource Icons}" FontSize="20" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="UpdateHeading" FontWeight="SemiBold" FontSize="14" />
+                        <TextBlock x:Name="UpdateText" Style="{StaticResource Muted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                        <ProgressBar x:Name="UpdateProgress" Maximum="1" Height="4" Margin="0,6,0,0" Width="420" HorizontalAlignment="Left" Visibility="Collapsed" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Nytt nätverk -->
+            <Border x:Name="NewNetBar" DockPanel.Dock="Top" Visibility="Collapsed" Background="#1A34D399" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="18,10">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource PrimaryButton}" Content="Kör snabbkoll" Click="NewNetCheck_Click" />
+                        <Button Style="{StaticResource GhostButton}" Content="Inte nu" Margin="4,0,0,0" Click="NewNetDismiss_Click" />
+                    </StackPanel>
+                    <TextBlock Text="&#xE701;" FontFamily="{StaticResource Icons}" FontSize="20" Foreground="{StaticResource GoodBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="NewNetHeading" FontWeight="SemiBold" FontSize="14" />
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                   Text="Vill du kolla säkerhet, flaskhalsar och förbättringar? Snabbkollen tar cirka 15 sekunder." />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <ContentControl x:Name="Host" Focusable="False" />
+        </DockPanel>
     </Grid>
 </Window>

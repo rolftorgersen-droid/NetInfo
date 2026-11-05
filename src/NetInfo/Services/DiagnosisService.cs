@@ -26,7 +26,9 @@ public sealed record DiagnosisResult(
     string Bottleneck,
     IReadOnlyList<Segment> Segments,
     IReadOnlyList<Finding> Findings,
-    string Report);
+    IReadOnlyList<(string Label, string Value)> Facts,
+    string Report,
+    HistoryEntry? History);
 
 /// <summary>
 /// Kör en serie mätningar och letar efter flaskhalsar och förbättringar: Wi-Fi-signal och kanal,
@@ -37,10 +39,14 @@ public static class DiagnosisService
 {
     private static readonly CultureInfo Sv = CultureInfo.GetCultureInfo("sv-SE");
 
-    public static async Task<DiagnosisResult> RunAsync(bool speedTest, IProgress<(string Step, double Fraction)> progress, CancellationToken ct)
+    /// <param name="speedTest">Med hastighetstest (cirka 15 sekunder extra).</param>
+    /// <param name="quick">Snabbkoll: färre pingar och inget hastighetstest.</param>
+    public static async Task<DiagnosisResult> RunAsync(bool speedTest, bool quick, IProgress<(string Step, double Fraction)> progress, CancellationToken ct)
     {
         var findings = new List<Finding>();
-        var report = new StringBuilder();
+        var facts = new List<(string Label, string Value)>();
+        if (quick) speedTest = false;
+        int pingCount = quick ? 12 : 25;
 
         // ---------------------------------------------------------------- 1. Anslutning
         progress.Report(("Läser nätverkskort…", 0.02));
@@ -53,7 +59,7 @@ public static class DiagnosisService
             findings.Add(new(Severity.Problem, "Anslutning", "Ingen nätverksanslutning",
                 "Datorn har inget aktivt nätverkskort med en router (standard-gateway).",
                 "Kontrollera att Wi-Fi är påslaget eller att nätverkskabeln sitter i, och starta om routern."));
-            return Finish(findings, [], "Ingen anslutning", report, null);
+            return Finish(findings, [], "Ingen anslutning", facts, null);
         }
 
         bool isWifi = primary.Type == "Wi-Fi";
@@ -75,12 +81,13 @@ public static class DiagnosisService
         if (isWifi)
         {
             progress.Report(("Läser Wi-Fi och skannar närliggande nät…", 0.06));
-            wifi = await Task.Run(WlanService.GetCurrentConnection, ct);
+            try { wifi = await Task.Run(WlanService.GetCurrentConnection, ct); }
+            catch (WifiAccessDeniedException) { /* hanteras nedan */ }
             try { networks = await WlanService.ScanAsync(ct); }
             catch (WifiAccessDeniedException)
             {
-                findings.Add(new(Severity.Info, "Wi-Fi", "Skanning av närliggande nät är blockerad",
-                    "Windows kräver att platstjänster är på för att program ska få se andra Wi-Fi-nät. Kanalanalysen hoppades över.",
+                findings.Add(new(Severity.Info, "Wi-Fi", "Wi-Fi-uppgifterna är blockerade av Windows",
+                    "Windows kräver att platstjänster är på för att program ska få se signal, kanal och andra Wi-Fi-nät. Wi-Fi- och kanalanalysen hoppades över. NetInfo använder inte din position.",
                     "Slå på Inställningar → Sekretess och säkerhet → Plats, inklusive \"Låt skrivbordsappar komma åt din plats\"."));
             }
             if (wifi is not null) AnalyzeWifi(wifi, networks, findings);
@@ -92,20 +99,34 @@ public static class DiagnosisService
 
         // ---------------------------------------------------------------- 3. Router
         progress.Report(("Mäter svarstid till routern…", 0.2));
-        var gw = await PingSeriesAsync(gateway, 25, 80, ct);
+        var identityTask = Task.Run(NetworkIdentity.Current, ct);
+        var gw = await PingSeriesAsync(gateway, pingCount, 80, ct);
 
         // ---------------------------------------------------------------- 4. Internet
         progress.Report(("Mäter svarstid till internet…", 0.32));
-        var inet = await PingSeriesAsync("1.1.1.1", 25, 80, ct);
+        var inet = await PingSeriesAsync("1.1.1.1", pingCount, 80, ct);
 
         // ---------------------------------------------------------------- 5. Vägen ut (dubbel NAT, operatör)
         progress.Report(("Följer vägen ut till operatören…", 0.44));
-        var hops = await FirstHopsAsync(6, ct);
-        int privateHops = hops.TakeWhile(h => h.Address is null || IsPrivate(h.Address)).Count(h => h.Address is not null && IsPrivate(h.Address));
+        var hopsTask = FirstHopsAsync(6, ct);
+        var upnpTask = UpnpService.FindGatewayAsync(gateway, ct);
+        var hops = await hopsTask;
         (string? Address, double? Ms)? ispHop = null;
         foreach (var h in hops)
             if (h.Address is not null && !IsPrivate(h.Address) && !IsCgnat(h.Address)) { ispHop = h; break; }
-        bool cgnat = hops.Any(h => h.Address is not null && IsCgnat(h.Address));
+        bool cgnatHop = hops.Any(h => h.Address is not null && IsCgnat(h.Address));
+
+        // Routerns egen adress mot internet (UPnP) avgör säkert om det finns dubbel NAT.
+        progress.Report(("Frågar routern om dess adress mot internet…", 0.48));
+        var igd = await upnpTask;
+        string? wanIp = igd is null ? null : await UpnpService.GetExternalIpAsync(igd, ct);
+
+        // Säkerhet: inloggningssida, Privat/Offentligt
+        var identity = await identityTask;
+        bool known = identity is not null && (AppSettings.Current.KnownNetworks.Contains(identity.Key) || HistoryStore.ForNetwork(identity.Key).Count > 0);
+        var (safety, portal, category) = await NetworkSafetyService.AnalyzeAsync(wifi, known, ct);
+        findings.AddRange(safety);
+        if (portal == PortalState.LoginPage) speedTest = false;
 
         // ---------------------------------------------------------------- 6. DNS
         progress.Report(("Jämför DNS-servrar…", 0.52));
@@ -162,14 +183,7 @@ public static class DiagnosisService
         // ================================================================ Bedömning
         AnalyzeLatency(gw, inet, isWifi, ispHop, findings);
 
-        if (privateHops >= 2)
-            findings.Add(new(Severity.Warning, "Router", "Dubbel NAT",
-                $"Trafiken passerar {privateHops} routrar med privata adresser innan den når operatören. Det ger onödig fördröjning och kan störa spel, videosamtal och portvidarebefordran.",
-                "Sätt operatörens box i bryggläge (bridge) eller använd bara en av routrarna som router och den andra som accesspunkt."));
-        if (cgnat)
-            findings.Add(new(Severity.Info, "Operatör", "Operatören använder CGNAT",
-                "Du delar offentlig IPv4-adress med andra kunder (100.64.0.0/10). Det fungerar för vanlig surf, men portvidarebefordran och egna servrar fungerar inte utan publik IP.",
-                "Fråga operatören om publik IPv4-adress om du behöver nå datorn utifrån."));
+        AnalyzeNat(gw, hops, igd, wanIp, pub, cgnatHop, findings);
 
         AnalyzeDns(dns, findings);
 
@@ -268,7 +282,7 @@ public static class DiagnosisService
         }
 
         segments.Add(new("router", "Router", gw.Avg is null ? "Svarar inte" : $"{Format.Ms(gw.Avg)} · jitter {Format.Ms(gw.Jitter)}",
-            $"{gateway} · förlust {Format.Percent(gw.LossPercent)}",
+            (igd?.Model is { } rm ? $"{Short(rm)} · " : $"{gateway} · ") + $"förlust {Format.Percent(gw.LossPercent)}",
             gw.Received == 0 ? Severity.Warning : Rate(gw, isWifi ? 15 : 3, isWifi ? 30 : 8), bottleneckKey == "router"));
 
         double? ispDelta = ispHop?.Ms is double ih && gw.Avg is double ga ? Math.Max(0, ih - ga) : null;
@@ -281,25 +295,45 @@ public static class DiagnosisService
             $"1.1.1.1 {Format.Ms(inet.Avg)} · förlust {Format.Percent(inet.LossPercent)}",
             inet.Received == 0 ? Severity.Problem : Rate(inet, 40, 90), bottleneckKey == "internet"));
 
-        // ---------------------------------------------------------------- Rapport
-        report.AppendLine($"Anslutning: {primary.Type} – {primary.Description}");
+        // ---------------------------------------------------------------- Uppgifter till rapporten
+        if (identity is not null) facts.Add(("Nätverk", identity.Name));
+        facts.Add(("Anslutning", $"{primary.Type} – {primary.Description}"));
         if (wifi is not null)
         {
-            report.AppendLine($"Wi-Fi: {wifi.Ssid} ({wifi.Bssid}), {wifi.Rssi} dBm ({wifi.SignalQuality} %), {wifi.Band} kanal {wifi.Channel}");
-            report.AppendLine($"       {wifi.PhyType}, länk {Format.Mbps(wifi.TxMbps)}/{Format.Mbps(wifi.RxMbps)} Mbit/s (sänd/mottag), {wifi.Auth} / {wifi.Cipher}");
+            facts.Add(("Wi-Fi", $"{wifi.Ssid} ({wifi.Bssid})"));
+            facts.Add(("Signal", $"{wifi.Rssi} dBm ({wifi.SignalQuality} %) · {wifi.Band} kanal {wifi.Channel}"));
+            facts.Add(("Standard och länk", $"{wifi.PhyType} · {Format.Mbps(wifi.TxMbps)}/{Format.Mbps(wifi.RxMbps)} Mbit/s (sänd/mottag)"));
+            facts.Add(("Säkerhet", $"{wifi.Auth} / {wifi.Cipher}"));
         }
-        else report.AppendLine($"Länkhastighet: {Format.LinkSpeed(primary.SpeedBps)}");
-        report.AppendLine($"Lokal IP: {ipv4} · Router: {gateway}");
-        report.AppendLine($"Offentlig IP: {pub?.Ip ?? "okänd"} · Operatör: {pub?.Isp ?? "okänd"}");
-        report.AppendLine($"Router: snitt {Format.Ms(gw.Avg)}, min {Format.Ms(gw.Min)}, max {Format.Ms(gw.Max)}, jitter {Format.Ms(gw.Jitter)}, förlust {Format.Percent(gw.LossPercent)}");
-        report.AppendLine($"Internet (1.1.1.1): snitt {Format.Ms(inet.Avg)}, min {Format.Ms(inet.Min)}, max {Format.Ms(inet.Max)}, jitter {Format.Ms(inet.Jitter)}, förlust {Format.Percent(inet.LossPercent)}");
-        report.AppendLine("Väg ut: " + string.Join(" → ", hops.Select(h => h.Address is null ? "*" : $"{h.Address} ({Format.Ms(h.Ms)})")));
-        foreach (var d in dns) report.AppendLine($"DNS {d.Name} ({d.Server}): {(d.Ms is null ? "svarar inte" : Format.Ms(d.Ms))}");
-        if (speed is not null) report.AppendLine($"Hastighet: {Format.Mbps(speed.DownloadMbps)} ned / {Format.Mbps(speed.UploadMbps)} upp Mbit/s, ping {Format.Ms(speed.PingMs)}");
-        report.AppendLine();
-        report.AppendLine("Flaskhals: " + bottleneck);
+        else facts.Add(("Länkhastighet", Format.LinkSpeed(primary.SpeedBps)));
+        if (category != NetworkCategory.Unknown) facts.Add(("Nätverksprofil i Windows", NetworkSafetyService.CategoryText(category)));
+        facts.Add(("Lokal IP", ipv4 ?? "–"));
+        facts.Add(("Router", igd?.Model is { } model ? $"{gateway} · {model}" : gateway));
+        if (wanIp is not null) facts.Add(("Routerns adress mot internet", wanIp));
+        facts.Add(("Offentlig IP", $"{pub?.Ip ?? "okänd"}" + (pub?.Isp is { } isp ? $" · {isp}" : "")));
+        facts.Add(("Svarstid router", $"snitt {Format.Ms(gw.Avg)}, min {Format.Ms(gw.Min)}, max {Format.Ms(gw.Max)}, jitter {Format.Ms(gw.Jitter)}, förlust {Format.Percent(gw.LossPercent)}"));
+        facts.Add(("Svarstid internet (1.1.1.1)", $"snitt {Format.Ms(inet.Avg)}, min {Format.Ms(inet.Min)}, max {Format.Ms(inet.Max)}, jitter {Format.Ms(inet.Jitter)}, förlust {Format.Percent(inet.LossPercent)}"));
+        facts.Add(("Väg ut", string.Join(" → ", hops.Select(h => h.Address is null ? "*" : $"{h.Address} ({Format.Ms(h.Ms)})"))));
+        foreach (var d in dns) facts.Add(($"DNS {d.Name}", $"{d.Server}: {(d.Ms is null ? "svarar inte" : Format.Ms(d.Ms))}"));
+        if (speed is not null) facts.Add(("Hastighet", $"{Format.Mbps(speed.DownloadMbps)} ned / {Format.Mbps(speed.UploadMbps)} upp Mbit/s, ping {Format.Ms(speed.PingMs)}"));
+        facts.Add(("Flaskhals", bottleneck));
 
-        return Finish(findings, segments, bottleneck, report, pub);
+        var history = identity is null ? null : new HistoryEntry
+        {
+            When = DateTime.Now,
+            NetworkKey = identity.Key,
+            NetworkName = identity.Name,
+            Quick = quick,
+            DownMbps = speed?.DownloadMbps,
+            UpMbps = speed?.UploadMbps,
+            RouterMs = gw.Avg,
+            InternetMs = inet.Avg,
+            LossPercent = Math.Max(gw.LossPercent, inet.LossPercent),
+            Rssi = wifi?.Rssi,
+            Band = wifi?.Band,
+        };
+
+        return Finish(findings, segments, bottleneck, facts, history);
     }
 
     // ==================================================================== Analyser
@@ -388,8 +422,8 @@ public static class DiagnosisService
         var auth = w.Auth;
         if (auth.StartsWith("Öppet"))
             f.Add(new(Severity.Problem, "Säkerhet", "Nätet är okrypterat",
-                "Trafik som inte redan är krypterad (HTTPS) kan avlyssnas av andra i närheten.",
-                "Slå på WPA2- eller WPA3-kryptering med ett starkt lösenord i routern."));
+                "Trafik som inte redan är krypterad kan läsas av andra i närheten. Webbsidor med https (hänglåset) är fortfarande skyddade.",
+                "Är det ditt eget nät: slå på WPA2- eller WPA3-kryptering med ett starkt lösenord i routern. På främmande nät: undvik känsliga inloggningar, eller använd mobilens surfzon eller ett VPN."));
         else if (auth.StartsWith("WEP") || w.Cipher == "WEP")
             f.Add(new(Severity.Problem, "Säkerhet", "WEP-kryptering",
                 "WEP kan knäckas på några minuter och ska inte användas.",
@@ -403,6 +437,49 @@ public static class DiagnosisService
                 "Säker kryptering.", ap?.Security.Contains("WPA3") == true ? null : "Har routern stöd för WPA3 är det ännu säkrare (WPA2/WPA3 blandat läge)."));
         else if (auth.StartsWith("WPA3"))
             f.Add(new(Severity.Good, "Säkerhet", $"{auth}", "Den modernaste krypteringen används.", null));
+    }
+
+    /// <summary>
+    /// Dubbel NAT och CGNAT. Säkrast via routerns egen WAN-adress (UPnP); annars en försiktig gissning
+    /// utifrån vägen ut – privata 10.x-adresser hos operatören räknas inte som en andra router hemma.
+    /// </summary>
+    private static void AnalyzeNat(PingStats gw, List<(string? Address, double? Ms)> hops, UpnpDevice? igd, string? wanIp,
+        PublicInfo? pub, bool cgnatHop, List<Finding> f)
+    {
+        const string doubleNatAdvice = "Sätt operatörens box i bryggläge (bridge), eller använd bara en av routrarna som router och den andra som accesspunkt.";
+        string routerName = igd?.Model is { } m ? $"Routern ({m})" : "Routern";
+
+        if (wanIp is not null)
+        {
+            if (IsPrivate(wanIp))
+                f.Add(new(Severity.Warning, "Router", "Dubbel NAT",
+                    $"{routerName} har den privata adressen {wanIp} mot internet, alltså sitter den bakom ännu en router (ofta operatörens box). Det ger extra fördröjning och kan störa spel, videosamtal och portvidarebefordran.",
+                    doubleNatAdvice));
+            else if (IsCgnat(wanIp))
+                f.Add(new(Severity.Info, "Operatör", "Operatören använder CGNAT",
+                    $"{routerName} har adressen {wanIp} (100.64.0.0/10), som delas med andra kunder. Vanlig surf fungerar, men portvidarebefordran och egna servrar fungerar inte.",
+                    "Fråga operatören om en publik IPv4-adress om du behöver nå något hemma utifrån."));
+            else if (pub?.Ip is { } p && p == wanIp)
+                f.Add(new(Severity.Good, "Router", "Ingen dubbel NAT",
+                    $"{routerName} har den offentliga adressen {wanIp} direkt mot internet.", null));
+            return;
+        }
+
+        if (cgnatHop)
+        {
+            f.Add(new(Severity.Info, "Operatör", "Operatören använder troligen CGNAT",
+                "På vägen ut finns en adress i 100.64.0.0/10, som operatörer använder när kunder delar offentlig IPv4-adress.",
+                "Fråga operatören om en publik IPv4-adress om du behöver nå något hemma utifrån."));
+            return;
+        }
+
+        // Utan UPnP: hopp 2 med en typisk hemrouteradress (192.168.x eller 172.16–31.x) som svarar nästan lika snabbt
+        // som den egna routern tyder på en andra router i hemmet.
+        if (hops.Count >= 2 && hops[1].Address is { } h2 && IsPrivate(h2) && !h2.StartsWith("10.")
+            && hops[1].Ms is double ms2 && gw.Avg is double ga && ms2 - ga < 3)
+            f.Add(new(Severity.Warning, "Router", "Troligen dubbel NAT",
+                $"Efter routern kommer ännu en router med hemnätsadress ({h2}) innan trafiken når operatören. Det kunde inte bekräftas eftersom routern inte svarar på UPnP.",
+                doubleNatAdvice));
     }
 
     private static void AnalyzeEthernet(AdapterInfo a, List<Finding> f)
@@ -557,7 +634,8 @@ public static class DiagnosisService
 
     // ==================================================================== Hjälpare
 
-    private static DiagnosisResult Finish(List<Finding> findings, List<Segment> segments, string bottleneck, StringBuilder details, PublicInfo? pub)
+    private static DiagnosisResult Finish(List<Finding> findings, List<Segment> segments, string bottleneck,
+        List<(string Label, string Value)> facts, HistoryEntry? history)
     {
         int score = 100;
         foreach (var f in findings)
@@ -581,7 +659,8 @@ public static class DiagnosisService
         sb.AppendLine(new string('=', 64));
         sb.AppendLine($"Betyg: {score}/100 – {verdict}");
         sb.AppendLine();
-        sb.Append(details);
+        int w = facts.Count == 0 ? 0 : Math.Min(30, facts.Max(f => f.Label.Length) + 2);
+        foreach (var (label, value) in facts) sb.AppendLine((label + ":").PadRight(w) + value);
         sb.AppendLine();
         sb.AppendLine("Fynd och förslag");
         sb.AppendLine(new string('-', 64));
@@ -595,7 +674,8 @@ public static class DiagnosisService
         sb.AppendLine();
         sb.AppendLine(AppInfo.RepoUrl);
 
-        return new DiagnosisResult(DateTime.Now, score, verdict, bottleneck, segments, ordered, sb.ToString());
+        if (history is not null) history = history with { Score = score };
+        return new DiagnosisResult(DateTime.Now, score, verdict, bottleneck, segments, ordered, facts, sb.ToString(), history);
     }
 
     private static Severity Rate(PingStats s, double warnAvg, double badAvg)

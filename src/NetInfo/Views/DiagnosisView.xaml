@@ -12,9 +12,13 @@
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <CheckBox x:Name="SpeedCheck" Content="Med hastighetstest" IsChecked="True" VerticalAlignment="Center" Margin="0,0,14,0"
+                              Click="SpeedCheck_Click"
                               ToolTip="Laddar ned och upp data i cirka 15 sekunder för att jämföra internethastigheten med den lokala länken." />
-                    <Button x:Name="SaveButton" Content="Spara rapport" Click="Save_Click" Margin="0,0,10,0" IsEnabled="False" />
+                    <Button x:Name="SaveButton" Content="Spara rapport" Click="Save_Click" Margin="0,0,10,0" IsEnabled="False"
+                            ToolTip="Sparar som webbsida (kan skrivas ut eller sparas som PDF) eller som textfil." />
                     <Button x:Name="CopyButton" Content="Kopiera" Click="Copy_Click" Margin="0,0,10,0" IsEnabled="False" />
+                    <Button x:Name="QuickButton" Content="Snabbkoll" Click="Quick_Click" Margin="0,0,10,0"
+                            ToolTip="Cirka 15 sekunder: Wi-Fi, svarstider, NAT, DNS och säkerhet – utan hastighetstest." />
                     <Button x:Name="RunButton" Content="Starta diagnos" Style="{StaticResource PrimaryButton}" Click="Run_Click" />
                 </StackPanel>
             </Grid>
@@ -103,6 +107,66 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <!-- Historik -->
+            <StackPanel x:Name="HistoryPanel" Visibility="Collapsed">
+                <Grid Margin="0,26,0,12">
+                    <TextBlock x:Name="HistoryHeading" Text="Tidigare mätningar på det här nätet" Style="{StaticResource H2}" FontSize="17" VerticalAlignment="Center" />
+                    <TextBlock x:Name="HistoryTrend" Text="" Style="{StaticResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                </Grid>
+                <Border Style="{StaticResource Card}" Padding="16,12">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="80" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="80" />
+                                <ColumnDefinition Width="110" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="DATUM" Style="{StaticResource TableHeader}" />
+                            <TextBlock Grid.Column="1" Text="TYP" Style="{StaticResource TableHeader}" />
+                            <TextBlock Grid.Column="2" Text="BETYG" Style="{StaticResource TableHeader}" />
+                            <TextBlock Grid.Column="3" Text="NED / UPP" Style="{StaticResource TableHeader}" />
+                            <TextBlock Grid.Column="4" Text="ROUTER" Style="{StaticResource TableHeader}" />
+                            <TextBlock Grid.Column="5" Text="INTERNET" Style="{StaticResource TableHeader}" />
+                            <TextBlock Grid.Column="6" Text="FÖRLUST" Style="{StaticResource TableHeader}" />
+                            <TextBlock Grid.Column="7" Text="SIGNAL" Style="{StaticResource TableHeader}" />
+                        </Grid>
+                        <ItemsControl x:Name="HistoryList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,7">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="150" />
+                                                <ColumnDefinition Width="90" />
+                                                <ColumnDefinition Width="80" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="90" />
+                                                <ColumnDefinition Width="90" />
+                                                <ColumnDefinition Width="80" />
+                                                <ColumnDefinition Width="110" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding When}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Kind}" Foreground="{StaticResource MutedBrush}" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Score}" Foreground="{Binding ScoreBrush}" FontWeight="SemiBold" />
+                                            <TextBlock Grid.Column="3" Text="{Binding Speed}" />
+                                            <TextBlock Grid.Column="4" Text="{Binding Router}" />
+                                            <TextBlock Grid.Column="5" Text="{Binding Internet}" />
+                                            <TextBlock Grid.Column="6" Text="{Binding Loss}" />
+                                            <TextBlock Grid.Column="7" Text="{Binding Signal}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

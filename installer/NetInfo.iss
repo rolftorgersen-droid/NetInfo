@@ -1,137 +1,122 @@
 ; =====================================================================
-;  NetInfo – installationsprogram (Inno Setup 6)
-;  Versionen skickas in från bygget: ISCC /DMyAppVersion=1.0.1 NetInfo.iss
-;  Programfilerna förväntas i ..\publish-installer (kräver .NET 10 Desktop Runtime, som hämtas
-;  automatiskt från Microsoft under installationen om den saknas).
+;  Installationsprogram för NetInfo (Inno Setup 6)
+;  Byggs automatiskt av GitHub Actions. Versionen skickas in med
+;  /DAppVersion=x.y.z och läses från Directory.Build.props.
+;  Programmet är fristående – .NET behöver inte vara installerat.
 ; =====================================================================
 
-#ifndef MyAppVersion
-  #define MyAppVersion "0.0.0"
+#ifndef AppVersion
+  #define AppVersion "0.0.0"
+#endif
+#ifndef PublishDir
+  #define PublishDir "..\publish-installer"
 #endif
 
-#define MyAppName "NetInfo"
-#define MyAppPublisher "Rolf Torgersen"
-#define MyAppURL "https://github.com/rolftorgersen-droid/NetInfo"
-#define MyAppExeName "NetInfo.exe"
+#define AppName "NetInfo"
+#define AppExe "NetInfo.exe"
+#define AppUrl "https://rolfit.se/program/netinfo/"
+#define AppId "{C359A5CC-9F42-4028-B2C8-3D772621DB11}"
 
 [Setup]
-AppId={{C359A5CC-9F42-4028-B2C8-3D772621DB11}
-AppName={#MyAppName}
-AppVersion={#MyAppVersion}
-AppVerName={#MyAppName} {#MyAppVersion}
-AppPublisher={#MyAppPublisher}
-AppPublisherURL={#MyAppURL}
-AppSupportURL={#MyAppURL}
-AppUpdatesURL={#MyAppURL}/releases
-VersionInfoVersion={#MyAppVersion}
-VersionInfoDescription={#MyAppName} installationsprogram
-DefaultDirName={autopf}\{#MyAppName}
-DefaultGroupName={#MyAppName}
+AppId={{#AppId}
+AppName={#AppName}
+AppVersion={#AppVersion}
+AppVerName={#AppName} {#AppVersion}
+AppPublisher=Rolf Torgersen
+AppPublisherURL={#AppUrl}
+AppSupportURL={#AppUrl}
+AppUpdatesURL={#AppUrl}
+; Installeras för den egna användaren – inga administratörsrättigheter behövs, och
+; uppdateringar inifrån programmet kan installeras utan att Windows frågar om behörighet.
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=commandline
+UsePreviousPrivileges=no
+UsePreviousAppDir=yes
+DefaultDirName={autopf}\{#AppName}
+DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
-; Installera för alla användare som standard, men tillåt "bara för mig" utan administratör.
-PrivilegesRequired=admin
-PrivilegesRequiredOverridesAllowed=dialog
-OutputDir=..\installer-output
-OutputBaseFilename=NetInfo-Setup-{#MyAppVersion}
+UninstallDisplayIcon={app}\{#AppExe}
+UninstallDisplayName={#AppName}
 SetupIconFile=..\src\NetInfo\Assets\NetInfo.ico
-UninstallDisplayIcon={app}\{#MyAppExeName}
-UninstallDisplayName={#MyAppName} {#MyAppVersion}
+WizardStyle=modern
 Compression=lzma2/max
 SolidCompression=yes
-WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
+OutputDir=..\installer-output
+OutputBaseFilename=NetInfo-Setup-{#AppVersion}
 CloseApplications=yes
 RestartApplications=no
+VersionInfoVersion={#AppVersion}
+VersionInfoProductName={#AppName}
+VersionInfoDescription={#AppName} installationsprogram
 
 [Languages]
-; Svenska följer med Inno Setup i nyare versioner; annars hämtar bygget filen till installer\Swedish.isl.
-#if FileExists(AddBackslash(CompilerPath) + "Languages\Swedish.isl")
-Name: "swedish"; MessagesFile: "compiler:Languages\Swedish.isl"
-#elif FileExists(AddBackslash(SourcePath) + "Swedish.isl")
+; Svenska följer med Inno Setup sedan version 6.3 (annars hämtas filen vid bygget).
+#ifexist "Swedish.isl"
 Name: "swedish"; MessagesFile: "Swedish.isl"
+#elif FileExists(AddBackslash(CompilerPath) + "Languages\Swedish.isl")
+Name: "swedish"; MessagesFile: "compiler:Languages\Swedish.isl"
 #else
 Name: "english"; MessagesFile: "compiler:Default.isl"
 #endif
 
+[CustomMessages]
+DesktopIcon=Skapa en genväg på skrivbordet
+Extra=Extra:
+LaunchApp=Starta NetInfo nu
+
 [Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+Name: "desktopicon"; Description: "{cm:DesktopIcon}"; GroupDescription: "{cm:Extra}"
 
 [Files]
-Source: "..\publish-installer\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
-Name: "{group}\Avinstallera {#MyAppName}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent
+; Uppdatering inifrån programmet (tyst installation): starta NetInfo igen när den är klar.
+Filename: "{app}\{#AppExe}"; Flags: nowait; Check: WizardSilent
+
+[UninstallDelete]
+; Inställningar, historik, signalvandring och cache.
+Type: filesandordirs; Name: "{localappdata}\NetInfo"
 
 [Code]
 const
-  RuntimeUrl = 'https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe';
+  OldKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#AppId}_is1';
 
+{ Version 1.0.x installerades för alla användare (i Program Files). Den tas bort först,
+  så att det inte finns två NetInfo på datorn. Kräver en gång att Windows frågar om behörighet. }
+function RemoveOldAllUsersVersion: Boolean;
 var
-  DownloadPage: TDownloadWizardPage;
-
-{ Finns .NET 10 Desktop Runtime (x64)? }
-function HasDesktopRuntime: Boolean;
-var
-  FindRec: TFindRec;
-begin
-  Result := False;
-  if FindFirst(ExpandConstant('{commonpf64}\dotnet\shared\Microsoft.WindowsDesktop.App\10.*'), FindRec) then
-  begin
-    try
-      repeat
-        if FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0 then
-          Result := True;
-      until Result or not FindNext(FindRec);
-    finally
-      FindClose(FindRec);
-    end;
-  end;
-end;
-
-procedure InitializeWizard;
-begin
-  DownloadPage := CreateDownloadPage(SetupMessage(msgWizardPreparing), 'Hämtar .NET 10 Desktop Runtime från Microsoft…', nil);
-end;
-
-function NextButtonClick(CurPageID: Integer): Boolean;
-var
-  ResultCode: Integer;
+  Uninstall: String;
+  Code: Integer;
 begin
   Result := True;
-  if (CurPageID = wpReady) and not HasDesktopRuntime then
+  if not RegQueryStringValue(HKLM64, OldKey, 'UninstallString', Uninstall) then
+    if not RegQueryStringValue(HKLM32, OldKey, 'UninstallString', Uninstall) then
+      Exit;
+  Uninstall := RemoveQuotes(Uninstall);
+  if not FileExists(Uninstall) then Exit;
+  if not WizardSilent then
+    MsgBox('En äldre version av NetInfo är installerad för alla användare. Den tas bort först – Windows kan fråga om behörighet.' + #13#10#13#10 +
+           'Därefter installeras NetInfo för dig och kan uppdatera sig själv.', mbInformation, MB_OK);
+  if not ShellExec('runas', Uninstall, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code) then
   begin
-    DownloadPage.Clear;
-    DownloadPage.Add(RuntimeUrl, 'windowsdesktop-runtime-10-x64.exe', '');
-    DownloadPage.Show;
-    try
-      try
-        DownloadPage.Download;
-        DownloadPage.SetText('Installerar .NET 10 Desktop Runtime…', 'Det kan ta en minut.');
-        if not Exec(ExpandConstant('{tmp}\windowsdesktop-runtime-10-x64.exe'), '/install /quiet /norestart', '', SW_SHOW, ewWaitUntilTerminated, ResultCode)
-           or not ((ResultCode = 0) or (ResultCode = 3010) or (ResultCode = 1638)) then
-        begin
-          MsgBox('.NET 10 Desktop Runtime kunde inte installeras (kod ' + IntToStr(ResultCode) + ').' + #13#10 +
-                 'Installera den från https://dotnet.microsoft.com/download/dotnet/10.0 och kör sedan installationen igen.', mbError, MB_OK);
-          Result := False;
-        end;
-      except
-        MsgBox('Kunde inte hämta .NET 10 Desktop Runtime:' + #13#10 + GetExceptionMessage + #13#10#13#10 +
-               'Kontrollera internetanslutningen, eller installera den från https://dotnet.microsoft.com/download/dotnet/10.0.', mbError, MB_OK);
-        Result := False;
-      end;
-    finally
-      DownloadPage.Hide;
-    end;
+    if not WizardSilent then
+      MsgBox('Den äldre versionen kunde inte tas bort automatiskt. Avinstallera den via Inställningar → Appar och kör installationen igen.', mbError, MB_OK);
+    Result := False;
   end;
 end;
 
-[UninstallDelete]
-; Cache för tillverkaruppslag och ikonkopia
-Type: filesandordirs; Name: "{localappdata}\NetInfo"
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if not RemoveOldAllUsersVersion then
+    Result := 'En äldre version av NetInfo behöver avinstalleras först.';
+end;

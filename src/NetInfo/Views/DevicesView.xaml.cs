@@ -11,7 +11,7 @@ namespace NetInfo.Views;
 public partial class DevicesView : UserControl
 {
     public sealed record Row(string Icon, string Kind, string Name, string Ip, string Mac, string Vendor, string Ping,
-        string Services, Uri? WebUri, bool HasWeb);
+        string Services, Uri? WebUri, bool HasWeb, string? Model, Visibility ModelVisibility);
 
     private CancellationTokenSource? _cts;
     private IReadOnlyList<LanDevice> _devices = [];
@@ -19,8 +19,16 @@ public partial class DevicesView : UserControl
     public DevicesView()
     {
         InitializeComponent();
+        VendorCheck.IsChecked = AppSettings.Current.OnlineVendorLookup;
+        if (OuiDatabase.IsAvailable) VendorCheck.Content = "Slå upp okända tillverkare online (de flesta finns i den inbyggda listan)";
         Loaded += (_, _) => ShowRange();
         Unloaded += (_, _) => _cts?.Cancel();
+    }
+
+    private void VendorCheck_Click(object sender, RoutedEventArgs e)
+    {
+        AppSettings.Current.OnlineVendorLookup = VendorCheck.IsChecked == true;
+        AppSettings.Current.Save();
     }
 
     private void ShowRange()
@@ -74,7 +82,7 @@ public partial class DevicesView : UserControl
             CountSub.Text = random > 0 ? $"varav {random} med privat (slumpad) MAC" : "svarade på ping eller ARP";
             var gw = _devices.FirstOrDefault(d => d.IsGateway);
             RouterText.Text = gw?.Ip ?? range.Gateway?.ToString() ?? "–";
-            RouterSub.Text = gw is null ? "" : string.Join(" · ", new[] { gw.Vendor, gw.HostName }.Where(s => !string.IsNullOrEmpty(s)));
+            RouterSub.Text = gw is null ? "" : string.Join(" · ", new[] { gw.Model ?? gw.Vendor, gw.HostName }.Where(s => !string.IsNullOrEmpty(s)).Distinct());
             EmptyText.Visibility = _devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             EmptyText.Text = "Inga enheter hittades.";
             CopyButton.IsEnabled = _devices.Count > 0;
@@ -94,22 +102,21 @@ public partial class DevicesView : UserControl
 
     private static Row ToRow(LanDevice d)
     {
-        bool web = d.OpenPorts.Contains(80) || d.OpenPorts.Contains(443) || d.OpenPorts.Contains(8080);
-        Uri? uri = d.OpenPorts.Contains(80) ? new Uri($"http://{d.Ip}/")
-            : d.OpenPorts.Contains(443) ? new Uri($"https://{d.Ip}/")
-            : d.OpenPorts.Contains(8080) ? new Uri($"http://{d.Ip}:8080/") : null;
+        Uri? uri = d.WebUrl is not null && Uri.TryCreate(d.WebUrl, UriKind.Absolute, out var u) ? u : null;
         var services = d.OpenPorts.Select(p => p switch
         {
             22 => "SSH", 53 => "DNS", 80 => "Webb", 443 => "Webb (S)", 445 => "Fildelning", 515 or 631 or 9100 => "Utskrift",
             548 => "AFP", 554 => "Video (RTSP)", 1900 => "UPnP", 3389 => "Fjärrskrivbord", 5000 => "NAS/UPnP",
             8009 => "Cast", 8080 => "Webb (alt)", 62078 => "iOS-synk", _ => p.ToString(),
         }).Distinct();
+        string? model = d.Model is { Length: > 0 } m && !string.Equals(m, d.HostName, StringComparison.OrdinalIgnoreCase) ? m : null;
         return new Row(IconFor(d.Kind), d.Kind,
             d.HostName ?? (d.IsSelf ? Environment.MachineName : "–"),
             d.Ip, d.Mac,
             d.Vendor ?? (d.RandomMac ? "Privat MAC" : "–"),
             d.IsSelf ? "–" : Format.Ms(d.PingMs),
-            string.Join(", ", services), uri, web);
+            string.Join(", ", services), uri, uri is not null, model,
+            model is null ? Visibility.Collapsed : Visibility.Visible);
     }
 
     private static string IconFor(string kind) => kind switch

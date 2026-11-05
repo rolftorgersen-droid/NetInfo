@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Microsoft.Win32;
 using NetInfo.Controls;
+using NetInfo.Infrastructure;
 using NetInfo.Services;
 
 namespace NetInfo.Views;
@@ -10,6 +11,7 @@ namespace NetInfo.Views;
 public partial class DiagnosisView : UserControl
 {
     public sealed record FindingRow(string Icon, Brush Brush, string Area, string Title, string Detail, string? Advice, Visibility AdviceVisibility);
+    public sealed record HistoryRow(string When, string Kind, string Score, Brush ScoreBrush, string Speed, string Router, string Internet, string Loss, string Signal);
 
     private CancellationTokenSource? _cts;
     private DiagnosisResult? _result;
@@ -17,15 +19,45 @@ public partial class DiagnosisView : UserControl
     public DiagnosisView()
     {
         InitializeComponent();
+        SpeedCheck.IsChecked = AppSettings.Current.DiagnosisSpeedTest;
         BuildChain(null);
+        Loaded += async (_, _) =>
+        {
+            if (_result is not null || _cts is not null) return;
+            var id = await Task.Run(NetworkIdentity.Current);
+            if (_result is null) ShowHistory(id?.Key, id?.Name);
+        };
         Unloaded += (_, _) => _cts?.Cancel();
+    }
+
+    /// <summary>Om en diagnos pågår just nu.</summary>
+    public bool IsRunning => _cts is not null;
+
+    private void SpeedCheck_Click(object sender, RoutedEventArgs e)
+    {
+        AppSettings.Current.DiagnosisSpeedTest = SpeedCheck.IsChecked == true;
+        AppSettings.Current.Save();
     }
 
     private async void Run_Click(object sender, RoutedEventArgs e)
     {
         if (_cts is not null) { _cts.Cancel(); return; }
+        await RunAsync(quick: false);
+    }
+
+    private async void Quick_Click(object sender, RoutedEventArgs e)
+    {
+        if (_cts is not null) return;
+        await RunAsync(quick: true);
+    }
+
+    /// <summary>Startar en diagnos (används även av raden "Nytt nätverk" i huvudfönstret).</summary>
+    public async Task RunAsync(bool quick)
+    {
+        if (_cts is not null) return;
         _cts = new CancellationTokenSource();
         RunButton.Content = "Avbryt";
+        QuickButton.IsEnabled = false;
         SaveButton.IsEnabled = CopyButton.IsEnabled = false;
         ProgressPanel.Visibility = Visibility.Visible;
         Ring.Active = true;
@@ -42,7 +74,13 @@ public partial class DiagnosisView : UserControl
 
         try
         {
-            _result = await DiagnosisService.RunAsync(SpeedCheck.IsChecked == true, progress, _cts.Token);
+            _result = await DiagnosisService.RunAsync(SpeedCheck.IsChecked == true, quick, progress, _cts.Token);
+            if (_result.History is { } h)
+            {
+                HistoryStore.Add(h);
+                var known = AppSettings.Current.KnownNetworks;
+                if (!known.Contains(h.NetworkKey)) { known.Add(h.NetworkKey); AppSettings.Current.Save(); }
+            }
             Show(_result);
         }
         catch (OperationCanceledException)
@@ -57,6 +95,7 @@ public partial class DiagnosisView : UserControl
             _cts?.Dispose();
             _cts = null;
             RunButton.Content = "Starta diagnos";
+            QuickButton.IsEnabled = true;
             ProgressPanel.Visibility = Visibility.Collapsed;
             Ring.Active = false;
         }
@@ -82,6 +121,37 @@ public partial class DiagnosisView : UserControl
         int problems = r.Findings.Count(f => f.Severity == Severity.Problem), warnings = r.Findings.Count(f => f.Severity == Severity.Warning);
         FindingCount.Text = $"{problems} problem · {warnings} förbättringar · {r.Findings.Count(f => f.Severity == Severity.Good)} bra";
         SaveButton.IsEnabled = CopyButton.IsEnabled = true;
+        ShowHistory(r.History?.NetworkKey, r.History?.NetworkName);
+    }
+
+    private void ShowHistory(string? key, string? name)
+    {
+        IReadOnlyList<HistoryEntry> items = key is null ? [] : HistoryStore.ForNetwork(key);
+        HistoryPanel.Visibility = items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        if (items.Count == 0) return;
+        name ??= items[0].NetworkName;
+        HistoryHeading.Text = $"Mätningar på {name}";
+        HistoryList.ItemsSource = items.Take(15).Select(e => new HistoryRow(
+            e.When.ToString("yyyy-MM-dd HH:mm"),
+            e.Quick ? "Snabbkoll" : "Diagnos",
+            e.Score.ToString(),
+            new SolidColorBrush(ScoreRing.ColorFor(e.Score)),
+            e.DownMbps is null ? "–" : $"{Format.Mbps(e.DownMbps.Value)} / {Format.Mbps(e.UpMbps ?? 0)} Mbit/s",
+            Format.Ms(e.RouterMs), Format.Ms(e.InternetMs), Format.Percent(e.LossPercent),
+            e.Rssi is null ? "–" : $"{e.Rssi} dBm{(e.Band is null ? "" : " · " + e.Band)}")).ToList();
+
+        // Jämför senaste hastighetsmätningen med snittet av de tidigare.
+        var speeds = items.Where(e => e.DownMbps is not null).ToList();
+        if (speeds.Count >= 2)
+        {
+            double latest = speeds[0].DownMbps!.Value, avg = speeds.Skip(1).Take(10).Average(e => e.DownMbps!.Value);
+            double diff = avg <= 0 ? 0 : (latest - avg) / avg * 100;
+            HistoryTrend.Text = Math.Abs(diff) < 15
+                ? $"Hastigheten är som vanligt (snitt {Format.Mbps(avg)} Mbit/s)"
+                : diff < 0 ? $"Senaste mätningen är {Math.Abs(diff):0} % långsammare än vanligt ({Format.Mbps(avg)} Mbit/s)"
+                           : $"Senaste mätningen är {diff:0} % snabbare än vanligt ({Format.Mbps(avg)} Mbit/s)";
+        }
+        else HistoryTrend.Text = $"{items.Count} mätning{(items.Count == 1 ? "" : "ar")}";
     }
 
     /// <summary>Ritar kedjan dator → länk → router → operatör → internet.</summary>
@@ -177,12 +247,19 @@ public partial class DiagnosisView : UserControl
         var dlg = new SaveFileDialog
         {
             Title = "Spara nätverksrapport",
-            FileName = $"NetInfo-rapport {_result.When:yyyy-MM-dd HHmm}.txt",
-            Filter = "Textfil (*.txt)|*.txt",
-            DefaultExt = ".txt",
+            FileName = $"NetInfo-rapport {_result.When:yyyy-MM-dd HHmm}",
+            Filter = "Webbsida – kan skrivas ut eller sparas som PDF (*.html)|*.html|Textfil (*.txt)|*.txt",
+            DefaultExt = ".html",
         };
         if (dlg.ShowDialog() != true) return;
-        try { File.WriteAllText(dlg.FileName, _result.Report, System.Text.Encoding.UTF8); }
+        try
+        {
+            bool html = !dlg.FileName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase);
+            File.WriteAllText(dlg.FileName, html ? ReportHtml.Build(_result) : _result.Report, new System.Text.UTF8Encoding(true));
+            if (html && MessageBox.Show("Rapporten är sparad. Vill du öppna den nu?\n\nI webbläsaren kan du skriva ut den eller spara den som PDF.",
+                    AppInfo.Name, MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
+                Infrastructure.Native.Open(dlg.FileName);
+        }
         catch (Exception ex) { MessageBox.Show($"Kunde inte spara filen:\n{ex.Message}", AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 

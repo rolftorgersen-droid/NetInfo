@@ -3,6 +3,22 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.1.0] – 2026-11-05
+
+- **Nytt**: NetInfo uppdaterar sig självt. Vid start och var tolfte timme letar programmet efter en ny version på **rolfit.se/program/netinfo**. Finns en visas en rad överst i fönstret med *Installera nu*, *Nyheter*, *Senare* och *Hoppa över*. Kan stängas av under *Inställningar*.
+- **Nytt**: förslag på **snabbkoll när datorn ansluter till ett nytt nätverk** (hotell, café, hos någon annan). Snabbkollen tar cirka 15 sekunder.
+- **Nytt**: **säkerhetskoll av nätet** – upptäcker inloggningssidor (captive portal), varnar om ett främmande eller öppet nät är satt som *Privat* i Windows och påminner om okrypterat Wi-Fi.
+- **Nytt**: **Signalvandring** – mät i varje rum och få en tabell över var signalen är svag, vilken åtkomstpunkt som används och råd om var en mesh-nod gör mest nytta.
+- **Nytt**: **historik per nätverk** – varje diagnos sparas, och diagnossidan jämför med tidigare mätningar ("20 % långsammare än vanligt").
+- **Nytt**: rapporten kan sparas som **webbsida** (snygg, kan skrivas ut eller sparas som PDF) eller som textfil.
+- **Nytt**: **Öppna routerns inställningar** och routerns modell (via UPnP) på Översikt.
+- **Nytt**: sidan **Inställningar** med uppdateringar, nya nätverk, tillverkaruppslag och sparade mätningar.
+- **Förbättrat**: **enhetssökningen** går mycket snabbare (alla adresser pingas samtidigt och Windows ARP-lista läses i stället för att vänta på varje adress). Fler enheter får namn via NetBIOS, Bonjour/mDNS och UPnP, och modell visas för t.ex. TV, högtalare och skrivare. Tillverkaren hämtas från en **inbyggd lista** i stället för att slås upp online en i taget.
+- **Förbättrat**: **dubbel NAT** avgörs nu säkert genom att fråga routern om dess adress mot internet (UPnP). Operatörers privata 10.x-adresser ger inte längre en felaktig varning.
+- **Rättat**: på bärbara datorer med liten skärm eller hög skalning kunde fönstret hamna utanför skärmen så att titelraden inte syntes. Fönstret anpassar sig nu till skärmen.
+- **Rättat**: i Windows 11 24H2 och senare visades "inte ansluten" när Windows dolde Wi-Fi-uppgifterna. Nu förklaras det, och knappen *Tillåt åtkomst* visar Windows egen fråga om platsåtkomst.
+- **Ändrat**: installeras för den egna användaren utan administratörsrättigheter och är fristående (.NET behövs inte). En äldre version installerad för alla användare tas bort automatiskt.
+
 ## [1.0.2] – 2026-10-30
 
 ### Ändrat

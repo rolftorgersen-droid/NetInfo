@@ -48,10 +48,9 @@ public partial class NearbyView : UserControl
 
     private void Filter_Changed(object sender, RoutedEventArgs e) => Render();
 
-    private void Location_Click(object sender, RoutedEventArgs e)
+    private async void Location_Click(object sender, RoutedEventArgs e)
     {
-        try { Process.Start(new ProcessStartInfo("ms-settings:privacy-location") { UseShellExecute = true }); }
-        catch { /* ignoreras */ }
+        if (await LocationAccess.EnsureAsync()) await ScanAsync();
     }
 
     private async Task ScanAsync()

@@ -18,7 +18,10 @@ public sealed record LanDevice(
     string Kind,
     bool IsGateway,
     bool IsSelf,
-    bool RandomMac);
+    bool RandomMac,
+    string? Model = null,
+    string? WebUrl = null,
+    string? UpnpType = null);
 
 public sealed record LanRange(IPAddress Network, int Prefix, IPAddress Self, IPAddress? Gateway, string AdapterName)
 {
@@ -26,16 +29,28 @@ public sealed record LanRange(IPAddress Network, int Prefix, IPAddress Self, IPA
 }
 
 /// <summary>
-/// Hittar enheter i det egna lokala nätverket: ping + ARP mot varje adress i subnätet, namn via
-/// omvänd DNS och tillverkare utifrån MAC-adressens första del. Skannar bara det nät datorn själv sitter på.
+/// Hittar enheter i det egna lokala nätverket. Först pingas alla adresser i subnätet samtidigt, sedan läses
+/// Windows grannlista (ARP) – där finns även enheter som inte svarar på ping. Namn hämtas via DNS, NetBIOS
+/// och mDNS, modell via UPnP och tillverkare från en inbyggd lista. Skannar bara det nät datorn själv sitter på.
 /// </summary>
 public static class DeviceScanService
 {
     /// <summary>Portar som används för att gissa vad en enhet är (bara på det egna nätet).</summary>
     private static readonly int[] ProbePorts = [22, 53, 80, 443, 445, 515, 548, 554, 631, 1900, 3389, 5000, 8009, 8080, 9100, 62078];
 
+    /// <summary>Det nät datorn använder för internet (samma kort som trafiken till 1.1.1.1 går ut genom).</summary>
     public static LanRange? GetLocalRange()
     {
+        IPAddress? routed = null;
+        try
+        {
+            using var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+            s.Connect(new IPEndPoint(IPAddress.Parse("1.1.1.1"), 53)); // skickar inget, väljer bara väg
+            routed = (s.LocalEndPoint as IPEndPoint)?.Address;
+        }
+        catch { /* inget nät */ }
+
+        LanRange? first = null;
         foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
         {
             if (nic.OperationalStatus != OperationalStatus.Up || nic.NetworkInterfaceType is NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel)
@@ -44,16 +59,18 @@ public static class DeviceScanService
             try { props = nic.GetIPProperties(); } catch { continue; }
             var gw = props.GatewayAddresses.Select(g => g.Address).FirstOrDefault(a => a?.AddressFamily == AddressFamily.InterNetwork && !a.Equals(IPAddress.Any));
             if (gw is null) continue;
-            var ua = props.UnicastAddresses.FirstOrDefault(a => a.Address.AddressFamily == AddressFamily.InterNetwork);
-            if (ua is null) continue;
-
-            // Begränsa till högst /22 (1022 adresser) så att skanningen går fort.
-            int prefix = Math.Max(ua.PrefixLength, 22);
-            uint self = ToUInt(ua.Address);
-            uint mask = prefix == 0 ? 0 : uint.MaxValue << (32 - prefix);
-            return new LanRange(FromUInt(self & mask), prefix, ua.Address, gw, nic.Name);
+            foreach (var ua in props.UnicastAddresses.Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork))
+            {
+                // Begränsa till högst /22 (1022 adresser) så att skanningen går fort.
+                int prefix = Math.Clamp(ua.PrefixLength, 22, 30);
+                uint self = ToUInt(ua.Address);
+                uint mask = uint.MaxValue << (32 - prefix);
+                var range = new LanRange(FromUInt(self & mask), prefix, ua.Address, gw, nic.Name);
+                if (routed is not null && ua.Address.Equals(routed)) return range;
+                first ??= range;
+            }
         }
-        return null;
+        return first;
     }
 
     public static async Task<IReadOnlyList<LanDevice>> ScanAsync(LanRange range, bool identify, bool lookupVendor,
@@ -63,84 +80,89 @@ public static class DeviceScanService
         int hostBits = 32 - range.Prefix;
         uint count = hostBits >= 2 ? (1u << hostBits) - 2 : 0;
         var targets = Enumerable.Range(1, (int)count).Select(i => FromUInt(net + (uint)i)).ToList();
-        uint srcIp = BitConverter.ToUInt32(range.Self.GetAddressBytes(), 0);
 
-        var found = new ConcurrentBag<LanDevice>();
+        // UPnP-sökningen pågår samtidigt som pingen.
+        var upnpTask = UpnpService.DiscoverAsync(ct, refresh: true);
+
+        // ---------------------------------------------------------- 1. Ping-svep
+        var pings = new ConcurrentDictionary<string, double>();
         int done = 0;
-        using var gate = new SemaphoreSlim(48);
-
-        var tasks = targets.Select(async ip =>
+        using (var gate = new SemaphoreSlim(128))
         {
-            await gate.WaitAsync(ct);
-            try
+            var tasks = targets.Select(async ip =>
             {
-                ct.ThrowIfCancellationRequested();
-                bool isSelf = ip.Equals(range.Self);
-                double? ms = null;
-                if (!isSelf)
+                await gate.WaitAsync(ct);
+                try
                 {
-                    var p = await PingService.PingAsync(ip.ToString(), 600, ct: ct);
-                    if (p.Success) ms = p.RoundtripMs;
+                    if (ip.Equals(range.Self)) return;
+                    var p = await PingService.PingAsync(ip.ToString(), 700, ct: ct);
+                    if (p.Success && p.RoundtripMs is double ms)
+                    {
+                        pings[ip.ToString()] = ms;
+                        progress.Report((Volatile.Read(ref done), targets.Count,
+                            new LanDevice(ip.ToString(), "–", null, null, ms, [], "", ip.Equals(range.Gateway), false, false)));
+                    }
                 }
+                finally
+                {
+                    Interlocked.Increment(ref done);
+                    gate.Release();
+                }
+            }).ToList();
 
-                string? mac = isSelf ? OwnMac(range.Self) : await Task.Run(() => Arp(ip, srcIp), ct);
-                if (mac is null && ms is null && !isSelf) return;
-
-                var dev = new LanDevice(ip.ToString(), mac ?? "–", null, null, ms, [], "", ip.Equals(range.Gateway), isSelf,
-                    mac is not null && IsRandomMac(mac));
-                found.Add(dev);
-                progress.Report((Volatile.Read(ref done), targets.Count, dev));
-            }
-            finally
-            {
-                Interlocked.Increment(ref done);
-                gate.Release();
-            }
-        }).ToList();
-
-        // Rapportera framsteg även för adresser utan svar.
-        var reporter = Task.Run(async () =>
-        {
             while (tasks.Any(t => !t.IsCompleted))
             {
                 progress.Report((Volatile.Read(ref done), targets.Count, null));
-                await Task.Delay(300, CancellationToken.None);
+                await Task.WhenAny(Task.WhenAll(tasks), Task.Delay(300, CancellationToken.None));
             }
-        }, CancellationToken.None);
+            await Task.WhenAll(tasks);
+        }
+        progress.Report((targets.Count, targets.Count, null));
 
-        await Task.WhenAll(tasks);
-        await reporter;
+        // ---------------------------------------------------------- 2. ARP-tabellen
+        // Kort paus så att Windows hinner få ARP-svar från enheter som inte svarar på ping.
+        await Task.Delay(1200, ct);
+        var targetSet = targets.Select(t => t.ToString()).ToHashSet();
+        // Bara bekräftade poster (Reachable/Permanent) – gamla "Stale"-poster kan vara enheter som inte finns längre.
+        var neighbours = ReadNeighbourTable(confirmedOnly: true).Where(kv => targetSet.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
+        uint srcIp = BitConverter.ToUInt32(range.Self.GetAddressBytes(), 0);
+        foreach (var ip in pings.Keys.Where(ip => !neighbours.ContainsKey(ip)).ToList())
+            if (await Task.Run(() => Arp(IPAddress.Parse(ip), srcIp), ct) is string mac) neighbours[ip] = mac;
 
-        // Berika: namn, tillverkare och typ.
-        var list = found.ToList();
-        var enriched = await Task.WhenAll(list.Select(async d =>
+        var ips = pings.Keys.Union(neighbours.Keys).Append(range.Self.ToString()).Distinct().ToList();
+        var upnp = (await upnpTask).ToDictionary(d => d.Ip, d => d);
+
+        // ---------------------------------------------------------- 3. Namn, portar, modell
+        using var enrichGate = new SemaphoreSlim(32);
+        var devices = await Task.WhenAll(ips.Select(async ip =>
         {
-            var name = d.IsSelf ? Environment.MachineName : await ReverseDnsAsync(d.Ip, ct);
-            IReadOnlyList<int> ports = identify && !d.IsSelf ? await ProbeAsync(d.Ip, ct) : [];
-            return d with { HostName = name, OpenPorts = ports };
+            await enrichGate.WaitAsync(ct);
+            try
+            {
+                bool self = ip == range.Self.ToString();
+                string mac = self ? OwnMac(range.Self) ?? "–" : neighbours.GetValueOrDefault(ip) ?? "–";
+                upnp.TryGetValue(ip, out var up);
+                var nameTask = self ? Task.FromResult<string?>(Environment.MachineName) : NameResolver.ResolveAsync(ip, ct);
+                var portTask = identify && !self ? ProbeAsync(ip, ct) : Task.FromResult<IReadOnlyList<int>>([]);
+                await Task.WhenAll(nameTask, portTask);
+
+                var ports = portTask.Result;
+                string? web = up?.PresentationUrl
+                    ?? (ports.Contains(80) ? $"http://{ip}/" : ports.Contains(443) ? $"https://{ip}/" : ports.Contains(8080) ? $"http://{ip}:8080/" : null);
+                bool random = mac != "–" && IsRandomMac(mac);
+                string? vendor = random || mac == "–" ? null
+                    : OuiDatabase.Lookup(mac) ?? await VendorService.LookupAsync(mac, lookupVendor, ct);
+
+                var dev = new LanDevice(ip, mac, nameTask.Result ?? up?.FriendlyName, vendor,
+                    pings.TryGetValue(ip, out var ms) ? ms : null, ports, "",
+                    range.Gateway is not null && ip == range.Gateway.ToString(), self, random,
+                    up?.Model, web, up?.DeviceType);
+                return dev with { Kind = GuessKind(dev) };
+            }
+            finally { enrichGate.Release(); }
         }));
 
-        var result = new List<LanDevice>();
-        foreach (var d in enriched.OrderBy(d => ToUInt(IPAddress.Parse(d.Ip))))
-        {
-            string? vendor = d.RandomMac ? null : await VendorService.LookupAsync(d.Mac, lookupVendor, ct);
-            var dev = d with { Vendor = vendor };
-            result.Add(dev with { Kind = GuessKind(dev) });
-        }
-        return result;
-    }
-
-    private static async Task<string?> ReverseDnsAsync(string ip, CancellationToken ct)
-    {
-        try
-        {
-            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            cts.CancelAfter(1500);
-            var e = await Dns.GetHostEntryAsync(ip, cts.Token);
-            return string.Equals(e.HostName, ip, StringComparison.OrdinalIgnoreCase) ? null : e.HostName;
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch { return null; }
+        return devices.OrderBy(d => ToUInt(IPAddress.Parse(d.Ip))).ToList();
     }
 
     private static async Task<IReadOnlyList<int>> ProbeAsync(string ip, CancellationToken ct)
@@ -167,25 +189,29 @@ public static class DeviceScanService
         if (d.IsSelf) return "Den här datorn";
         if (d.IsGateway) return "Router";
         var v = (d.Vendor ?? "").ToLowerInvariant();
-        var n = (d.HostName ?? "").ToLowerInvariant();
+        var n = ((d.HostName ?? "") + " " + (d.Model ?? "")).ToLowerInvariant();
+        var t = (d.UpnpType ?? "").ToLowerInvariant();
         var p = d.OpenPorts;
-        if (p.Contains(9100) || p.Contains(631) || p.Contains(515) || n.Contains("printer") || n.Contains("skrivare")
+        if (t.Contains("internetgatewaydevice")) return "Router";
+        if (t.Contains("printer") || p.Contains(9100) || p.Contains(631) || p.Contains(515) || n.Contains("printer") || n.Contains("skrivare")
             || v.Contains("brother") || v.Contains("epson") || v.Contains("canon") || v.Contains("lexmark") || v.Contains("kyocera"))
             return "Skrivare";
         if (p.Contains(62078) || n.Contains("iphone") || n.Contains("ipad")) return "iPhone/iPad";
         if (p.Contains(8009) || n.Contains("chromecast") || n.Contains("google-home") || n.Contains("nest")) return "Chromecast/Google";
+        if (v.Contains("sonos") || n.Contains("sonos")) return "Högtalare (Sonos)";
+        if (t.Contains("mediarenderer") || n.Contains("tv") || n.Contains("bravia") || n.Contains("roku") || n.Contains("apple tv")) return "TV/mediaspelare";
         if (n.Contains("android") || n.Contains("galaxy") || n.Contains("pixel")) return "Mobil";
         if (p.Contains(554) || n.Contains("cam") || v.Contains("hikvision") || v.Contains("axis") || v.Contains("reolink") || v.Contains("dahua"))
             return "Kamera";
-        if (v.Contains("synology") || v.Contains("qnap") || (p.Contains(5000) && p.Contains(445))) return "NAS";
+        if (v.Contains("synology") || v.Contains("qnap") || n.Contains("diskstation") || t.Contains("mediaserver") || (p.Contains(5000) && p.Contains(445))) return "NAS";
         if (p.Contains(3389) || (p.Contains(445) && !p.Contains(548))) return "Windows-dator";
-        if (p.Contains(548) || n.Contains("macbook") || n.Contains("imac")) return "Mac";
-        if (v.Contains("sonos")) return "Högtalare (Sonos)";
-        if (v.Contains("samsung") || v.Contains("lg electronics") || v.Contains("sony") || n.Contains("tv")) return "TV/mediaspelare";
+        if (p.Contains(548) || n.Contains("macbook") || n.Contains("imac") || n.Contains("mac-mini")) return "Mac";
+        if (v.Contains("samsung") || v.Contains("lg electronics") || v.Contains("sony")) return "TV/mediaspelare";
         if (v.Contains("raspberry")) return "Raspberry Pi";
         if (v.Contains("espressif") || v.Contains("tuya") || v.Contains("shelly") || v.Contains("philips lighting") || v.Contains("signify"))
             return "Smart hem";
-        if (v.Contains("ubiquiti") || v.Contains("tp-link") || v.Contains("netgear") || v.Contains("asus") || v.Contains("zyxel") || v.Contains("mikrotik"))
+        if (t.Contains("wlanaccesspoint") || v.Contains("ubiquiti") || v.Contains("tp-link") || v.Contains("netgear") || v.Contains("asus")
+            || v.Contains("zyxel") || v.Contains("mikrotik") || v.Contains("eero") || v.Contains("deco"))
             return "Nätverksutrustning";
         if (v.Contains("apple")) return "Apple-enhet";
         if (d.RandomMac) return "Mobil/surfplatta (privat MAC)";
@@ -201,6 +227,15 @@ public static class DeviceScanService
         return hex.Length >= 2 && (Convert.ToByte(hex[..2], 16) & 0x02) != 0;
     }
 
+    /// <summary>MAC-adressen för en viss IP (t.ex. routern), från Windows grannlista eller via ARP.</summary>
+    public static string? MacFor(string ip)
+    {
+        if (ReadNeighbourTable().TryGetValue(ip, out var mac)) return mac;
+        var range = GetLocalRange();
+        if (range is null || !IPAddress.TryParse(ip, out var addr)) return null;
+        return Arp(addr, BitConverter.ToUInt32(range.Self.GetAddressBytes(), 0));
+    }
+
     private static string? OwnMac(IPAddress self)
     {
         foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
@@ -213,6 +248,41 @@ public static class DeviceScanService
             catch { /* hoppa över */ }
         }
         return null;
+    }
+
+    /// <summary>
+    /// Windows grannlista (ARP-tabellen) för IPv4: IP → MAC för enheter som nyligen har svarat.
+    /// </summary>
+    public static Dictionary<string, string> ReadNeighbourTable(bool confirmedOnly = false)
+    {
+        var result = new Dictionary<string, string>();
+        IntPtr table = IntPtr.Zero;
+        try
+        {
+            if (GetIpNetTable2(2 /* AF_INET */, out table) != 0 || table == IntPtr.Zero) return result;
+            int n = Marshal.ReadInt32(table);
+            for (int i = 0; i < n; i++)
+            {
+                var row = table + 8 + i * 88; // sizeof(MIB_IPNET_ROW2)
+                if (Marshal.ReadInt16(row) != 2) continue; // sin_family
+                var ipBytes = new byte[4];
+                Marshal.Copy(row + 4, ipBytes, 0, 4);
+                int macLen = Marshal.ReadInt32(row, 72);
+                int state = Marshal.ReadInt32(row, 76);
+                // 0 Unreachable, 1 Incomplete, 2 Probe, 3 Delay, 4 Stale, 5 Reachable, 6 Permanent
+                if (macLen != 6 || state < (confirmedOnly ? 5 : 2)) continue;
+                var mac = new byte[6];
+                Marshal.Copy(row + 40, mac, 0, 6);
+                if (mac.All(b => b == 0) || (mac[0] & 0x01) != 0) continue; // tom eller multicast/broadcast
+                result[new IPAddress(ipBytes).ToString()] = string.Join(":", mac.Select(b => b.ToString("X2")));
+            }
+        }
+        catch { /* äldre Windows */ }
+        finally
+        {
+            if (table != IntPtr.Zero) FreeMibTable(table);
+        }
+        return result;
     }
 
     private static string? Arp(IPAddress ip, uint src)
@@ -240,6 +310,51 @@ public static class DeviceScanService
 
     [DllImport("iphlpapi.dll", ExactSpelling = true)]
     private static extern int SendARP(uint destIp, uint srcIp, byte[] macAddr, ref uint physAddrLen);
+
+    [DllImport("iphlpapi.dll", ExactSpelling = true)]
+    private static extern int GetIpNetTable2(ushort family, out IntPtr table);
+
+    [DllImport("iphlpapi.dll", ExactSpelling = true)]
+    private static extern void FreeMibTable(IntPtr memory);
+}
+
+/// <summary>
+/// Inbyggd tillverkarlista (IEEE:s OUI-register) som läggs in i programmet när det byggs.
+/// Gör att tillverkaren visas direkt utan att något behöver slås upp online.
+/// </summary>
+public static class OuiDatabase
+{
+    private static readonly Lazy<Dictionary<int, string>> Table = new(Load);
+
+    public static bool IsAvailable => Table.Value.Count > 0;
+
+    public static string? Lookup(string mac)
+    {
+        var hex = mac.Replace(":", "").Replace("-", "");
+        if (hex.Length < 6 || !int.TryParse(hex[..6], System.Globalization.NumberStyles.HexNumber, null, out var oui)) return null;
+        return Table.Value.TryGetValue(oui, out var v) ? v : null;
+    }
+
+    private static Dictionary<int, string> Load()
+    {
+        var dict = new Dictionary<int, string>();
+        try
+        {
+            using var s = typeof(OuiDatabase).Assembly.GetManifestResourceStream("oui.txt.gz");
+            if (s is null) return dict;
+            using var gz = new System.IO.Compression.GZipStream(s, System.IO.Compression.CompressionMode.Decompress);
+            using var r = new StreamReader(gz, System.Text.Encoding.UTF8);
+            string? line;
+            while ((line = r.ReadLine()) is not null)
+            {
+                if (line.Length < 8 || line[6] != '\t') continue;
+                if (int.TryParse(line.AsSpan(0, 6), System.Globalization.NumberStyles.HexNumber, null, out var key))
+                    dict[key] = line[7..];
+            }
+        }
+        catch { /* ingen lista – onlineuppslag används */ }
+        return dict;
+    }
 }
 
 /// <summary>
@@ -248,8 +363,7 @@ public static class DeviceScanService
 /// </summary>
 public static class VendorService
 {
-    private static readonly string CachePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NetInfo", "oui-cache.json");
+    private static readonly string CachePath = Path.Combine(AppInfo.DataFolder, "oui-cache.json");
 
     private static Dictionary<string, string>? _cache;
     private static readonly SemaphoreSlim Gate = new(1);

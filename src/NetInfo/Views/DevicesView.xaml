@@ -17,7 +17,7 @@
 
             <WrapPanel Margin="0,0,0,14">
                 <CheckBox x:Name="IdentifyCheck" Content="Identifiera enhetstyp (kontrollerar vanliga portar)" IsChecked="True" Margin="0,0,22,0" />
-                <CheckBox x:Name="VendorCheck" Content="Slå upp tillverkare online (bara de första 6 tecknen i MAC skickas)" IsChecked="True" />
+                <CheckBox x:Name="VendorCheck" Content="Slå upp okända tillverkare online (bara de första 6 tecknen i MAC skickas)" IsChecked="True" Click="VendorCheck_Click" />
             </WrapPanel>
 
             <Border Style="{StaticResource Card}" x:Name="ProgressCard" Visibility="Collapsed" Margin="0,0,0,14">
@@ -94,7 +94,10 @@
                                                        Foreground="{StaticResource AccentBrush}" Width="24" VerticalAlignment="Center" />
                                             <TextBlock Text="{Binding Kind}" TextWrapping="Wrap" Margin="6,0,8,0" VerticalAlignment="Center" />
                                         </StackPanel>
-                                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Model}" Style="{StaticResource Muted}" FontSize="11.5" Visibility="{Binding ModelVisibility}" />
+                                        </StackPanel>
                                         <TextBlock Grid.Column="2" Style="{StaticResource Mono}" VerticalAlignment="Center">
                                             <Hyperlink NavigateUri="{Binding WebUri}" RequestNavigate="Link_RequestNavigate" Foreground="{StaticResource AccentBrush}"
                                                        IsEnabled="{Binding HasWeb}" ToolTip="Öppna enhetens webbsida">
@@ -114,7 +117,7 @@
             </Border>
 
             <TextBlock Style="{StaticResource Muted}" Margin="2,10,0,0"
-                       Text="Enheter som sover eller blockerar både ping och ARP kan saknas. Mobiler med &quot;privat Wi-Fi-adress&quot; visar en slumpad MAC-adress och kan därför inte kopplas till en tillverkare." />
+                       Text="Namn hämtas från routern (DNS), Windows-namn (NetBIOS), Bonjour/mDNS och UPnP. Enheter som sover kan saknas. Mobiler med &quot;privat Wi-Fi-adress&quot; visar en slumpad MAC-adress och kan därför inte kopplas till en tillverkare." />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

@@ -12,37 +12,48 @@ När du ansluter till ett nätverk kan NetInfo köra en diagnos som pekar ut fla
 
 | Sida | Innehåll |
 |---|---|
-| **Översikt** | Internetstatus, offentlig IP och operatör, lokal IP, router, aktuell anslutning och nätverkskort |
+| **Översikt** | Internetstatus, offentlig IP och operatör, lokal IP, router (modell och länk till inställningarna), anslutning och nätverkskort |
 | **Wi-Fi & signal** | Signal i dBm (live, varje sekund) med graf, kanal, band, Wi-Fi-standard, länkhastighet, säkerhet |
-| **Enheter i nätet** | Alla enheter i det egna nätet: namn, IP, MAC, tillverkare, svarstid och typ |
-| **Diagnos & förslag** | Mäter dator → länk → router → operatör → internet, hittar flaskhalsen, betyg 0–100 och konkreta råd |
+| **Signalvandring** | Mät i varje rum – se var signalen är svag och var en mesh-nod gör mest nytta |
+| **Enheter i nätet** | Alla enheter i det egna nätet: namn, IP, MAC, tillverkare, modell, svarstid och typ |
+| **Diagnos & förslag** | Mäter dator → länk → router → operatör → internet, hittar flaskhalsen, betyg 0–100, råd, historik och rapport (HTML/PDF) |
 | **Närliggande nät** | Alla Wi-Fi-nät som hörs, kanaldiagram och förslag på bästa kanal (2,4 / 5 / 6 GHz) |
 | **Nätverksverktyg** | Ping, traceroute, DNS-jämförelse, portkontroll, Wake-on-LAN, subnätsräknare |
+| **Inställningar** | Uppdateringar, förslag vid nya nätverk, tillverkaruppslag, sparade mätningar |
 
 ### Vad diagnosen kontrollerar
 - Wi-Fi-signal, band (2,4 vs 5 GHz), kanalträngsel och kanalbredd
 - Om det är datorns Wi-Fi-kort eller routern som begränsar standarden (Wi-Fi 4/5/6/7)
 - Kabel ansluten i bara 100 Mbit/s
 - Svarstid, jitter och paketförlust till routern respektive internet – så att felet kan placeras i hemmet eller hos operatören
-- Dubbel NAT och CGNAT
+- Dubbel NAT och CGNAT (säkert via routerns UPnP, annars en försiktig bedömning)
+- Säkerhet: inloggningssida (captive portal), Privat/Offentligt i Windows, okrypterat Wi-Fi
 - DNS-serverns svarstid jämfört med Cloudflare, Google och Quad9
-- IPv6, kryptering (öppet/WEP/WPA-TKIP) och VPN
-- Hastighetstest som jämförs med länkens kapacitet för att se om Wi-Fi/kabeln eller abonnemanget är flaskhalsen
+- IPv6, kryptering och VPN
+- Hastighetstest som jämförs med länkens kapacitet och med tidigare mätningar på samma nät
+
+När datorn ansluter till ett nät som NetInfo inte har sett förut föreslås en **snabbkoll** (cirka 15 sekunder).
 
 ## Krav
 - Windows 10 eller 11
-- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
 - **Windows 11 (24H2 och senare):** för att se kanal och närliggande nät måste *Platstjänster* vara på,
   inklusive *Låt skrivbordsappar komma åt din plats* (Inställningar → Sekretess och säkerhet → Plats).
-  Windows räknar Wi-Fi-skanning som platsinformation. NetInfo använder inte din position.
+  Windows räknar Wi-Fi-skanning som platsinformation. Knappen *Tillåt åtkomst* i programmet visar Windows egen fråga. NetInfo läser aldrig din position.
 
 ## Installera
-Ladda ned `NetInfo-Setup-x.y.z.exe` och kör den. Saknas .NET 10 Desktop Runtime hämtar installationsprogrammet den automatiskt från Microsoft.
-NetInfo läggs på Start-menyn. Avinstallera via Inställningar → Appar.
+Ladda ned installationsprogrammet från **[rolfit.se/program/netinfo](https://rolfit.se/program/netinfo/)** och kör det.
+Det installeras för den egna användaren utan administratörsrättigheter, och .NET följer med.
+Från version 1.1.0 uppdaterar NetInfo sig självt (*Installera nu* överst i fönstret).
 
-Installationsprogrammet byggs automatiskt: **Actions → senaste körningen → Artifacts → NetInfo-Setup-x.y.z**.
-Vill du bygga det själv: installera [Inno Setup 6](https://jrsoftware.org/isinfo.php), publicera till `publish-installer` och kör
-`ISCC /DMyAppVersion=1.0.2 installer\NetInfo.iss`.
+## Publicering (automatisk)
+Varje push till `main` med ett nytt versionsnummer i `Directory.Build.props`:
+1. bygger programmet och installationsprogrammet (`NetInfo-Setup-x.y.z.exe`) med Inno Setup,
+2. skapar en release på GitHub med ändringarna från `CHANGELOG.md`,
+3. laddar upp installationsfilen, nedladdningssidan och `version.json` till **rolfit.se/program/netinfo/** via FTP.
+
+FTP-uppgifterna läggs in en gång under *Settings → Secrets and variables → Actions*:
+`ROLFIT_FTP_HOST`, `ROLFIT_FTP_USER` och `ROLFIT_FTP_PASSWORD` (samma som för CaptureScreen och Looper2).
+Saknas de finns filerna i stället som `rolfit-netinfo.zip` på releasen och kan laddas upp för hand.
 
 ## Bygga och köra
 Öppna `NetInfo.slnx` i Visual Studio 2022 (17.14+) eller Visual Studio 2026 och tryck F5, eller:

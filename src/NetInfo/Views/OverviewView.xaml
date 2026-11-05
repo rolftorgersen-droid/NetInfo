@@ -48,6 +48,13 @@
                         <TextBlock Text="ROUTER" Style="{StaticResource Label}" />
                         <TextBlock x:Name="GatewayText" Text="–" Style="{StaticResource H2}" FontSize="20" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" />
                         <TextBlock x:Name="GatewaySub" Text="" Style="{StaticResource Muted}" Margin="0,6,0,0" />
+                        <TextBlock x:Name="RouterModel" Text="" Style="{StaticResource Muted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Visibility="Collapsed" />
+                        <TextBlock Margin="0,8,0,0">
+                            <Hyperlink x:Name="RouterLink" Click="RouterLink_Click" Foreground="{StaticResource AccentBrush}" IsEnabled="False"
+                                       ToolTip="Öppnar routerns webbsida där du loggar in och ändrar t.ex. Wi-Fi-namn, lösenord och kanal">
+                                <Run Text="Öppna routerns inställningar" />
+                            </Hyperlink>
+                        </TextBlock>
                     </StackPanel>
                 </Border>
             </UniformGrid>

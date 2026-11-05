@@ -33,10 +33,10 @@ public partial class WifiView : UserControl
         if (_paused) _timer.Stop(); else _timer.Start();
     }
 
-    private void Location_Click(object sender, RoutedEventArgs e)
+    private async void Location_Click(object sender, RoutedEventArgs e)
     {
-        try { Process.Start(new ProcessStartInfo("ms-settings:privacy-location") { UseShellExecute = true }); }
-        catch { /* ignoreras */ }
+        await LocationAccess.EnsureAsync();
+        await TickAsync();
     }
 
     private async Task TickAsync()
@@ -46,7 +46,19 @@ public partial class WifiView : UserControl
         try
         {
             var interfaces = await Task.Run(WlanService.GetInterfaces);
-            var w = await Task.Run(WlanService.GetCurrentConnection);
+            WifiConnection? w;
+            try
+            {
+                w = await Task.Run(WlanService.GetCurrentConnection);
+                AccessCard.Visibility = Visibility.Collapsed;
+            }
+            catch (WifiAccessDeniedException)
+            {
+                WifiPanel.Visibility = Visibility.Collapsed;
+                NoWifiCard.Visibility = Visibility.Collapsed;
+                AccessCard.Visibility = Visibility.Visible;
+                return;
+            }
             if (w is null)
             {
                 WifiPanel.Visibility = Visibility.Collapsed;

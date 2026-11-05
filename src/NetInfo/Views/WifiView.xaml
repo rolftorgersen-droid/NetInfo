@@ -13,6 +13,18 @@
                 <Button x:Name="PauseButton" Content="Pausa" HorizontalAlignment="Right" VerticalAlignment="Center" Click="Pause_Click" />
             </Grid>
 
+            <!-- Windows nekar Wi-Fi-uppgifter -->
+            <Border x:Name="AccessCard" Style="{StaticResource Card}" Visibility="Collapsed" BorderBrush="{StaticResource WarnBrush}" Margin="0,0,0,12">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Tillåt åtkomst" Style="{StaticResource PrimaryButton}" Click="Location_Click" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    <StackPanel>
+                        <TextBlock Text="Windows döljer Wi-Fi-uppgifterna" Style="{StaticResource H2}" FontSize="17" Foreground="{StaticResource WarnBrush}" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="13" Margin="0,6,0,0"
+                                   Text="Datorn är ansluten via Wi-Fi, men Windows 11 visar signal, nätverksnamn och kanal bara för program som får använda platstjänsten. Tryck på Tillåt åtkomst och svara Ja – eller slå på Plats och &quot;Låt skrivbordsappar komma åt din plats&quot; i Inställningar. NetInfo läser aldrig din position." />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
             <!-- Ingen Wi-Fi -->
             <Border x:Name="NoWifiCard" Style="{StaticResource Card}" Visibility="Collapsed">
                 <StackPanel>
@@ -76,7 +88,7 @@
 
                 <Border x:Name="LocationHint" Style="{StaticResource Card}" Margin="0,12,0,0" Visibility="Collapsed" BorderBrush="{StaticResource WarnBrush}">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Öppna platsinställningar" Click="Location_Click" VerticalAlignment="Center" Margin="12,0,0,0" />
+                        <Button DockPanel.Dock="Right" Content="Tillåt åtkomst" Click="Location_Click" VerticalAlignment="Center" Margin="12,0,0,0" />
                         <StackPanel>
                             <TextBlock Text="Kanal och närliggande nät är dolda" Style="{StaticResource H2}" Foreground="{StaticResource WarnBrush}" />
                             <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"

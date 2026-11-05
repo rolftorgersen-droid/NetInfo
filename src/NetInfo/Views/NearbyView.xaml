@@ -19,11 +19,11 @@
 
             <Border x:Name="LocationHint" Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="Collapsed" BorderBrush="{StaticResource WarnBrush}">
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="Öppna platsinställningar" Click="Location_Click" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    <Button DockPanel.Dock="Right" Content="Tillåt åtkomst" Style="{StaticResource PrimaryButton}" Click="Location_Click" VerticalAlignment="Center" Margin="12,0,0,0" />
                     <StackPanel>
                         <TextBlock Text="Windows blockerar Wi-Fi-skanningen" Style="{StaticResource H2}" Foreground="{StaticResource WarnBrush}" />
                         <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
-                                   Text="Slå på Inställningar → Sekretess och säkerhet → Plats, och &quot;Låt skrivbordsappar komma åt din plats&quot;. Windows räknar Wi-Fi-skanning som platsinformation – NetInfo använder inte din position." />
+                                   Text="Tryck på Tillåt åtkomst och svara Ja – eller slå på Inställningar → Sekretess och säkerhet → Plats, och &quot;Låt skrivbordsappar komma åt din plats&quot;. Windows räknar Wi-Fi-skanning som platsinformation – NetInfo läser aldrig din position." />
                     </StackPanel>
                 </DockPanel>
             </Border>

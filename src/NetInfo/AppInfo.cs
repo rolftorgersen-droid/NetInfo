@@ -11,6 +11,20 @@ public static class AppInfo
 
     public const string RepoUrl = "https://github.com/rolftorgersen-droid/NetInfo";
 
+    /// <summary>Nedladdningssidan på rolfit.se.</summary>
+    public const string DownloadPage = "https://rolfit.se/program/netinfo/";
+
+    /// <summary>%LocalAppData%\NetInfo – inställningar, historik och cache.</summary>
+    public static string DataFolder
+    {
+        get
+        {
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NetInfo");
+            Directory.CreateDirectory(dir);
+            return dir;
+        }
+    }
+
     /// <summary>T.ex. "1.0.0" eller "1.1.0-beta".</summary>
     public static string Version { get; } = ReadVersion();
 

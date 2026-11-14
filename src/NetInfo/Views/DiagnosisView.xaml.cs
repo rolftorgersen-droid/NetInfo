@@ -133,9 +133,9 @@ public partial class DiagnosisView : UserControl
         HistoryHeading.Text = $"Mätningar på {name}";
         HistoryList.ItemsSource = items.Take(15).Select(e => new HistoryRow(
             e.When.ToString("yyyy-MM-dd HH:mm"),
-            e.Quick ? "Snabbkoll" : "Diagnos",
-            e.Score.ToString(),
-            new SolidColorBrush(ScoreRing.ColorFor(e.Score)),
+            e.SpeedOnly ? "Hastighetstest" : e.Quick ? "Snabbkoll" : "Diagnos",
+            e.SpeedOnly ? "–" : e.Score.ToString(),
+            e.SpeedOnly ? (Brush)Application.Current.Resources["MutedBrush"] : new SolidColorBrush(ScoreRing.ColorFor(e.Score)),
             e.DownMbps is null ? "–" : $"{Format.Mbps(e.DownMbps.Value)} / {Format.Mbps(e.UpMbps ?? 0)} Mbit/s",
             Format.Ms(e.RouterMs), Format.Ms(e.InternetMs), Format.Percent(e.LossPercent),
             e.Rssi is null ? "–" : $"{e.Rssi} dBm{(e.Band is null ? "" : " · " + e.Band)}")).ToList();

@@ -60,6 +60,9 @@
                     <RadioButton x:Name="NavOverview" Style="{StaticResource NavButton}" GroupName="Nav" Tag="Overview" Checked="Nav_Checked" IsChecked="True">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE80F;" /><TextBlock Text="Översikt" /></StackPanel>
                     </RadioButton>
+                    <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Tag="Speed" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xEC4A;" /><TextBlock Text="Hastighetstest" /></StackPanel>
+                    </RadioButton>
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Tag="Wifi" Checked="Nav_Checked">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE701;" /><TextBlock Text="Wi-Fi &amp; signal" /></StackPanel>
                     </RadioButton>

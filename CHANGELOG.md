@@ -3,6 +3,13 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.2.0] – 2026-11-14
+
+- **Nytt**: sidan **Hastighetstest** – mät ping, jitter, nedladdning och uppladdning med en mätare som visar hastigheten medan testet pågår.
+- **Nytt**: hastighetstestet visar vad som begränsar: jämför resultatet med vad **Wi-Fi-länken eller kabeln** klarar och säger om det är den eller internetabonnemanget som sätter gränsen.
+- **Nytt**: resultatet jämförs med **tidigare mätningar på samma nät** ("20 % långsammare än vanligt") och sparas i historiken – syns även under *Diagnos & förslag*.
+- **Nytt**: *Om NetInfo* visar **Nytt i den här versionen**.
+
 ## [1.1.0] – 2026-11-05
 
 - **Nytt**: NetInfo uppdaterar sig självt. Vid start och var tolfte timme letar programmet efter en ny version på **rolfit.se/program/netinfo**. Finns en visas en rad överst i fönstret med *Installera nu*, *Nyheter*, *Senare* och *Hoppa över*. Kan stängas av under *Inställningar*.

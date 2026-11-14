@@ -66,6 +66,7 @@ public partial class MainWindow : Window
             view = key switch
             {
                 "Overview" => new OverviewView(),
+                "Speed" => new SpeedView(),
                 "Wifi" => new WifiView(),
                 "Walk" => new SignalWalkView(),
                 "Nearby" => new NearbyView(),

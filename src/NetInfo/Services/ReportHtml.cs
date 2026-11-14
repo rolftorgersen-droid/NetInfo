@@ -104,7 +104,7 @@ public static class ReportHtml
             {
                 sb.Append("<h2>Tidigare mätningar på samma nät</h2><table><tr><th>Datum</th><th>Betyg</th><th>Ned/upp Mbit/s</th><th>Router</th><th>Internet</th><th>Signal</th></tr>");
                 foreach (var e in past)
-                    sb.Append($"<tr><td>{e.When.ToString("yyyy-MM-dd HH:mm", Sv)}</td><td>{e.Score}</td><td>{(e.DownMbps is null ? "–" : $"{Format.Mbps(e.DownMbps.Value)} / {Format.Mbps(e.UpMbps ?? 0)}")}</td><td>{Format.Ms(e.RouterMs)}</td><td>{Format.Ms(e.InternetMs)}</td><td>{(e.Rssi is null ? "–" : $"{e.Rssi} dBm")}</td></tr>");
+                    sb.Append($"<tr><td>{e.When.ToString("yyyy-MM-dd HH:mm", Sv)}</td><td>{(e.SpeedOnly ? "–" : e.Score.ToString())}</td><td>{(e.DownMbps is null ? "–" : $"{Format.Mbps(e.DownMbps.Value)} / {Format.Mbps(e.UpMbps ?? 0)}")}</td><td>{Format.Ms(e.RouterMs)}</td><td>{Format.Ms(e.InternetMs)}</td><td>{(e.Rssi is null ? "–" : $"{e.Rssi} dBm")}</td></tr>");
                 sb.Append("</table>");
             }
         }

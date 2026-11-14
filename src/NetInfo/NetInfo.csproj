@@ -22,6 +22,11 @@
     <Resource Include="Assets\Logo.png" />
   </ItemGroup>
 
+  <!-- Ändringsloggen visas under "Nytt i den här versionen" på sidan Om NetInfo. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\CHANGELOG.md" LogicalName="CHANGELOG.md" />
+  </ItemGroup>
+
   <!-- Tillverkarlistan skapas av tools/make_oui.py i bygget. Saknas den slås tillverkare upp online. -->
   <ItemGroup Condition="Exists('Assets\oui.txt.gz')">
     <EmbeddedResource Include="Assets\oui.txt.gz" LogicalName="oui.txt.gz" />

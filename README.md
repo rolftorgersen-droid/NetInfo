@@ -13,6 +13,7 @@ När du ansluter till ett nätverk kan NetInfo köra en diagnos som pekar ut fla
 | Sida | Innehåll |
 |---|---|
 | **Översikt** | Internetstatus, offentlig IP och operatör, lokal IP, router (modell och länk till inställningarna), anslutning och nätverkskort |
+| **Hastighetstest** | Ping, jitter, nedladdning och uppladdning med mätare – jämförs med länkens kapacitet och tidigare mätningar |
 | **Wi-Fi & signal** | Signal i dBm (live, varje sekund) med graf, kanal, band, Wi-Fi-standard, länkhastighet, säkerhet |
 | **Signalvandring** | Mät i varje rum – se var signalen är svag och var en mesh-nod gör mest nytta |
 | **Enheter i nätet** | Alla enheter i det egna nätet: namn, IP, MAC, tillverkare, modell, svarstid och typ |

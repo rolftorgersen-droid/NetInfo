@@ -28,6 +28,13 @@
                 </Grid>
             </Border>
 
+            <StackPanel x:Name="NewsPanel" Visibility="Collapsed">
+                <TextBlock x:Name="NewsHeading" Text="Nytt i den här versionen" Style="{StaticResource H2}" FontSize="17" Margin="0,26,0,12" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel x:Name="NewsList" />
+                </Border>
+            </StackPanel>
+
             <TextBlock Text="Integritet" Style="{StaticResource H2}" FontSize="17" Margin="0,26,0,12" />
             <Border Style="{StaticResource Card}">
                 <TextBlock Style="{StaticResource Muted}" FontSize="13"
@@ -45,6 +52,7 @@
                         </Style>
                     </StackPanel.Resources>
                     <TextBlock><Run FontWeight="SemiBold" Text="Översikt" /><Run Foreground="{StaticResource MutedBrush}" Text=" – internetstatus, offentlig och lokal IP, router, anslutning och alla nätverkskort." /></TextBlock>
+                    <TextBlock><Run FontWeight="SemiBold" Text="Hastighetstest" /><Run Foreground="{StaticResource MutedBrush}" Text=" – ping, jitter, nedladdning och uppladdning med mätare. Jämförs med vad Wi-Fi-länken eller kabeln klarar och med tidigare mätningar på samma nät." /></TextBlock>
                     <TextBlock><Run FontWeight="SemiBold" Text="Wi-Fi &amp; signal" /><Run Foreground="{StaticResource MutedBrush}" Text=" – signalstyrka i dBm som uppdateras varje sekund med graf, kanal, band, Wi-Fi-standard, länkhastighet och kryptering." /></TextBlock>
                     <TextBlock><Run FontWeight="SemiBold" Text="Signalvandring" /><Run Foreground="{StaticResource MutedBrush}" Text=" – mät i varje rum och se var signalen är svag och var en mesh-nod gör mest nytta." /></TextBlock>
                     <TextBlock><Run FontWeight="SemiBold" Text="Enheter i nätet" /><Run Foreground="{StaticResource MutedBrush}" Text=" – hittar datorer, mobiler, skrivare, TV-apparater m.m. i ditt eget nät med namn, MAC, tillverkare, modell och typ." /></TextBlock>

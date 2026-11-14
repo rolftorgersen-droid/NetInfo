@@ -9,6 +9,9 @@ public sealed record HistoryEntry
     public string NetworkKey { get; init; } = "";
     public string NetworkName { get; init; } = "";
     public bool Quick { get; init; }
+    /// <summary>Bara hastighetstest (sidan Hastighetstest), ingen diagnos – har inget betyg.</summary>
+    public bool SpeedOnly { get; init; }
+    public string? Isp { get; init; }
     public int Score { get; init; }
     public double? DownMbps { get; init; }
     public double? UpMbps { get; init; }
@@ -38,6 +41,12 @@ public static class HistoryStore
     {
         Items.Add(entry);
         if (Items.Count > 300) Items.RemoveRange(0, Items.Count - 300);
+        Save();
+    }
+
+    public static void RemoveAll(Predicate<HistoryEntry> match)
+    {
+        Items.RemoveAll(match);
         Save();
     }
 

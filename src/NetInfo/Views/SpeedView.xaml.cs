@@ -83,6 +83,7 @@ public partial class SpeedView : UserControl
         StartButton.Content = "Avbryt";
         PingValue.Text = DownValue.Text = UpValue.Text = "–";
         JitterValue.Text = "Jitter –";
+        DownPeak.Text = UpPeak.Text = "";
         Verdict.Text = "";
         InsightBox.Visibility = Visibility.Collapsed;
         SetMeter(0);
@@ -154,13 +155,15 @@ public partial class SpeedView : UserControl
 
     private void ShowResult(SpeedResult r)
     {
-        PhaseText.Text = "KLART – NEDLADDNING";
+        PhaseText.Text = "KLART – SNITT NEDLADDNING";
         Meter.Accent = DownBrush;
         SetMeter(r.DownloadMbps);
         PingValue.Text = r.PingMs < 10 ? r.PingMs.ToString("0.0") : r.PingMs.ToString("0");
         JitterValue.Text = $"Jitter {Format.Ms(r.JitterMs)}";
         DownValue.Text = Format.Mbps(r.DownloadMbps);
         UpValue.Text = Format.Mbps(r.UploadMbps);
+        DownPeak.Text = r.DownloadPeakMbps > 0 ? $"Snitt · topp {Format.Mbps(r.DownloadPeakMbps)} Mbit/s" : "Snitt";
+        UpPeak.Text = r.UploadPeakMbps > 0 ? $"Snitt · topp {Format.Mbps(r.UploadPeakMbps)} Mbit/s" : "Snitt";
         ServerText.Text = r.Server is null ? "Cloudflare" : $"Cloudflare – {r.Server}";
         IspText.Text = string.Join("\n", new[] { r.Isp, r.PublicIp }.Where(s => !string.IsNullOrEmpty(s)));
         Verdict.Text = Describe(r);
@@ -170,6 +173,10 @@ public partial class SpeedView : UserControl
     private void ShowInsight(SpeedResult r, LinkInfo? link, NetworkIdentity? id)
     {
         var parts = new List<string>();
+
+        if (r.DownloadPeakMbps > r.DownloadMbps * 1.4 && r.DownloadMbps > 0)
+            parts.Add($"Hastigheten varierade mycket under testet (bästa sekunden {Format.Mbps(r.DownloadPeakMbps)} Mbit/s, snitt {Format.Mbps(r.DownloadMbps)} Mbit/s). " +
+                      "Det tyder på en ojämn förbindelse – vanligt via VPN, på Wi-Fi med störningar eller när andra använder nätet samtidigt.");
 
         if (link?.CapacityMbps is double cap)
         {
@@ -192,16 +199,27 @@ public partial class SpeedView : UserControl
 
         if (id is not null)
         {
-            var earlier = HistoryStore.ForNetwork(id.Key).Where(e => e.DownMbps is not null).Take(10).ToList();
+            var all = HistoryStore.ForNetwork(id.Key).Where(e => e.DownMbps is not null).ToList();
+
+            // Annan operatör än vanligt på samma nät = troligen VPN (t.ex. i routern). Jämför bara med
+            // mätningar via samma väg, annars blir "som vanligt" missvisande.
+            var usualIsp = all.Where(e => !string.IsNullOrEmpty(e.Isp)).GroupBy(e => e.Isp).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key;
+            if (!string.IsNullOrEmpty(r.Isp) && usualIsp is not null && usualIsp != r.Isp)
+                parts.Add($"Trafiken går ut via {r.Isp} i stället för {usualIsp} som brukar synas på det här nätet – troligen via VPN. " +
+                          "Då begränsas hastigheten ofta av routerns kryptering och VPN-serverns kapacitet, och mätservern kan ligga längre bort" +
+                          (r.Server is null ? "." : $" (nu {r.Server})."));
+
+            var earlier = all.Where(e => string.IsNullOrEmpty(r.Isp) || e.Isp is null || e.Isp == r.Isp).Take(10).ToList();
             if (earlier.Count >= 2)
             {
                 double avg = earlier.Average(e => e.DownMbps!.Value);
                 double diff = avg <= 0 ? 0 : (r.DownloadMbps - avg) / avg * 100;
+                string via = string.IsNullOrEmpty(r.Isp) ? id.Name : $"{id.Name} via {r.Isp}";
                 parts.Add(Math.Abs(diff) < 15
-                    ? $"Som vanligt på {id.Name} (snitt {Format.Mbps(avg)} Mbit/s)."
+                    ? $"Som vanligt på {via} (snitt {Format.Mbps(avg)} Mbit/s)."
                     : diff < 0
-                        ? $"{Math.Abs(diff):0} % långsammare än vanligt på {id.Name} (snitt {Format.Mbps(avg)} Mbit/s). Kör en diagnos för att se var det tar stopp."
-                        : $"{diff:0} % snabbare än vanligt på {id.Name} (snitt {Format.Mbps(avg)} Mbit/s).");
+                        ? $"{Math.Abs(diff):0} % långsammare än vanligt på {via} (snitt {Format.Mbps(avg)} Mbit/s). Kör en diagnos för att se var det tar stopp."
+                        : $"{diff:0} % snabbare än vanligt på {via} (snitt {Format.Mbps(avg)} Mbit/s).");
             }
         }
 
@@ -277,7 +295,7 @@ public partial class SpeedView : UserControl
                 Format.Ms(e.InternetMs),
                 $"{Format.Mbps(e.DownMbps!.Value)} Mbit/s",
                 $"{Format.Mbps(e.UpMbps ?? 0)} Mbit/s",
-                e.NetworkName + (e.SpeedOnly ? "" : " · diagnos") + (e.Band is null ? "" : $" · {e.Band}")));
+                e.NetworkName + (e.SpeedOnly ? "" : " · diagnos") + (e.Band is null ? "" : $" · {e.Band}") + (string.IsNullOrEmpty(e.Isp) ? "" : $" · {e.Isp}")));
         NoHistory.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 

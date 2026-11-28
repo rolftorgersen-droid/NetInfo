@@ -7,7 +7,7 @@
 
             <StackPanel Margin="0,0,0,22">
                 <TextBlock Text="Hastighetstest" Style="{StaticResource H1}" />
-                <TextBlock Text="Mäter ping, nedladdning och uppladdning mot närmaste Cloudflare-server och jämför med vad din Wi-Fi- eller kabelanslutning klarar. Testet tar ca 25 sekunder."
+                <TextBlock Text="Mäter ping, nedladdning och uppladdning mot närmaste Cloudflare-server och jämför med vad din Wi-Fi- eller kabelanslutning klarar. Mätaren visar hastigheten just nu; resultatet är snittet när hastigheten stabiliserats. Testet tar ca 25 sekunder."
                            Style="{StaticResource Muted}" Margin="0,4,0,0" />
             </StackPanel>
 
@@ -74,6 +74,8 @@
                                     <TextBlock x:Name="DownValue" Text="–" Style="{StaticResource BigValue}" />
                                     <TextBlock Text=" Mbit/s" Style="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="0,0,0,6" />
                                 </StackPanel>
+                                <TextBlock x:Name="DownPeak" Text="" Style="{StaticResource Muted}"
+                                           ToolTip="Stora siffran är snittet när hastigheten stabiliserats. Topp är den bästa sekunden – det är den mätaren visar under testet." />
                             </StackPanel>
                             <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="22"
                                        Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" />
@@ -87,6 +89,8 @@
                                     <TextBlock x:Name="UpValue" Text="–" Style="{StaticResource BigValue}" />
                                     <TextBlock Text=" Mbit/s" Style="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="0,0,0,6" />
                                 </StackPanel>
+                                <TextBlock x:Name="UpPeak" Text="" Style="{StaticResource Muted}"
+                                           ToolTip="Stora siffran är snittet när hastigheten stabiliserats. Topp är den bästa sekunden – det är den mätaren visar under testet." />
                             </StackPanel>
                             <TextBlock Text="&#xE898;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="22"
                                        Foreground="{StaticResource Accent2Brush}" HorizontalAlignment="Right" VerticalAlignment="Top" />

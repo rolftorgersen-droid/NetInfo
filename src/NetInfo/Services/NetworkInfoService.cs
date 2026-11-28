@@ -72,30 +72,111 @@ public static class NetworkInfoService
             .OrderBy(s => s.Contains(':') ? 1 : 0)
             .ToList();
 
-    /// <summary>Offentlig IP och leverantör via Cloudflare (med reserv till ipify).</summary>
+    /// <summary>
+    /// Offentlig IP och operatör. Först Cloudflare (samma server som hastighetstestet, ger även platsen),
+    /// och saknas operatören där frågas ipinfo.io och ipwho.is. Operatören behövs bland annat för att
+    /// känna igen när trafiken går via VPN.
+    /// </summary>
     public static async Task<PublicInfo?> GetPublicInfoAsync(CancellationToken ct = default)
     {
+        string? ip = null, isp = null, city = null, country = null, colo = null;
         try
         {
-            var json = await Http.GetStringAsync("https://speed.cloudflare.com/meta", TimeSpan.FromSeconds(6), ct);
-            using var doc = JsonDocument.Parse(json);
-            var r = doc.RootElement;
-            string? S(string n) => r.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
-            var ip = S("clientIp");
-            if (!string.IsNullOrEmpty(ip))
-                return new PublicInfo(ip, S("asOrganization"), S("city"), S("country"), S("colo"));
+            using var req = new HttpRequestMessage(HttpMethod.Get, "https://speed.cloudflare.com/meta");
+            req.Headers.Referrer = new Uri("https://speed.cloudflare.com/");
+            req.Headers.TryAddWithoutValidation("Origin", "https://speed.cloudflare.com");
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(6));
+            using var resp = await Http.Client.SendAsync(req, cts.Token);
+            if (resp.IsSuccessStatusCode)
+            {
+                using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(cts.Token));
+                var r = doc.RootElement;
+                ip = Str(r, "clientIp");
+                isp = Str(r, "asOrganization");
+                city = Str(r, "city");
+                country = Str(r, "country");
+                colo = Str(r, "colo");
+            }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch { /* prova reserv */ }
 
-        try
+        if (string.IsNullOrEmpty(isp))
         {
-            var ip = (await Http.GetStringAsync("https://api.ipify.org", TimeSpan.FromSeconds(6), ct)).Trim();
-            return new PublicInfo(ip, null, null, null, null);
+            // ipinfo.io: { "ip": "…", "city": "…", "country": "SE", "org": "AS3301 Telia Company AB" }
+            try
+            {
+                using var doc = JsonDocument.Parse(await Http.GetStringAsync("https://ipinfo.io/json", TimeSpan.FromSeconds(6), ct));
+                var r = doc.RootElement;
+                ip ??= Str(r, "ip");
+                isp = StripAsn(Str(r, "org"));
+                city ??= Str(r, "city");
+                country ??= Str(r, "country");
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch { /* prova nästa */ }
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch { return null; }
+
+        if (string.IsNullOrEmpty(isp))
+        {
+            // ipwho.is: { "ip": "…", "city": "…", "country_code": "SE", "connection": { "isp": "…", "org": "…" } }
+            try
+            {
+                using var doc = JsonDocument.Parse(await Http.GetStringAsync("https://ipwho.is/", TimeSpan.FromSeconds(6), ct));
+                var r = doc.RootElement;
+                ip ??= Str(r, "ip");
+                if (r.TryGetProperty("connection", out var c) && c.ValueKind == JsonValueKind.Object)
+                    isp = Str(c, "isp") ?? Str(c, "org");
+                city ??= Str(r, "city");
+                country ??= Str(r, "country_code");
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch { /* ingen operatör */ }
+        }
+
+        if (string.IsNullOrEmpty(ip))
+        {
+            try { ip = (await Http.GetStringAsync("https://api.ipify.org", TimeSpan.FromSeconds(6), ct)).Trim(); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch { return null; }
+        }
+        return string.IsNullOrEmpty(ip) ? null : new PublicInfo(ip, string.IsNullOrWhiteSpace(isp) ? null : isp.Trim(), city, country, colo);
     }
+
+    private static readonly string[] VpnWords =
+    [
+        "vpn", "mullvad", "proton", "nordvpn", "tefincom s.a", "surfshark", "expressvpn", "express vpn", "private internet access", "cyberghost",
+        "ipvanish", "windscribe", "hide.me", "airvpn", "ivpn", "m247", "datacamp", "clouvider", "packethub", "tefincom",
+        "leaseweb", "ovh", "hetzner", "digitalocean", "linode", "akamai connected", "vultr", "choopa", "hosting",
+        "datacenter", "data center", "colocation", "server", "cdn77", "zenlayer", "xtom", "oneprovider", "performive",
+    ];
+
+    /// <summary>Ser operatören ut som en VPN-tjänst eller ett serverbolag (typiska VPN-utgångar)?</summary>
+    public static bool LooksLikeVpnProvider(string? isp)
+    {
+        if (string.IsNullOrWhiteSpace(isp)) return false;
+        var s = isp.ToLowerInvariant();
+        return VpnWords.Any(s.Contains);
+    }
+
+    /// <summary>
+    /// Den vanliga operatören bland tidigare mätningar: flest mätningar, och vid lika hellre en vanlig
+    /// internetoperatör än något som ser ut som en VPN-tjänst.
+    /// </summary>
+    public static string? UsualIsp(IEnumerable<string?> isps) =>
+        isps.Where(i => !string.IsNullOrWhiteSpace(i))
+            .GroupBy(i => i!)
+            .OrderBy(g => LooksLikeVpnProvider(g.Key) ? 1 : 0)
+            .ThenByDescending(g => g.Count())
+            .FirstOrDefault()?.Key;
+
+    private static string? Str(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { Length: > 0 } s ? s : null;
+
+    /// <summary>"AS3301 Telia Company AB" → "Telia Company AB".</summary>
+    private static string? StripAsn(string? org) =>
+        org is null ? null : System.Text.RegularExpressions.Regex.Replace(org, @"^AS\d+\s+", "");
 
     /// <summary>Kontrollerar om internet faktiskt nås (inte bara att ett kort är anslutet).</summary>
     public static async Task<bool> HasInternetAsync(CancellationToken ct = default)

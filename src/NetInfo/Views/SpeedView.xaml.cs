@@ -204,9 +204,12 @@ public partial class SpeedView : UserControl
 
             // Annan operatör än vanligt på samma nät = troligen VPN (t.ex. i routern). Jämför bara med
             // mätningar via samma väg, annars blir "som vanligt" missvisande.
-            var usualIsp = all.Where(e => !string.IsNullOrEmpty(e.Isp)).GroupBy(e => e.Isp).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key;
-            if (!string.IsNullOrEmpty(r.Isp) && usualIsp is not null && usualIsp != r.Isp)
-                parts.Add($"Trafiken går ut via {r.Isp} i stället för {usualIsp} som brukar synas på det här nätet – troligen via VPN. " +
+            var usualIsp = NetworkInfoService.UsualIsp(all.Select(e => e.Isp));
+            bool otherIsp = !string.IsNullOrEmpty(r.Isp) && usualIsp is not null && usualIsp != r.Isp;
+            if (otherIsp || NetworkInfoService.LooksLikeVpnProvider(r.Isp))
+                parts.Add((otherIsp
+                              ? $"Trafiken går ut via {r.Isp} i stället för {usualIsp} som brukar synas på det här nätet – troligen via VPN. "
+                              : $"Trafiken går ut via {r.Isp}, som ser ut som en VPN-tjänst. ") +
                           "Då begränsas hastigheten ofta av routerns kryptering och VPN-serverns kapacitet, och mätservern kan ligga längre bort" +
                           (r.Server is null ? "." : $" (nu {r.Server})."));
 
@@ -292,12 +295,13 @@ public partial class SpeedView : UserControl
         _rows.Clear();
         var entries = HistoryStore.All.Where(e => e.DownMbps is not null).OrderByDescending(e => e.When).Take(50).ToList();
         // Vanligaste operatören per nät – avviker en mätning är den troligen gjord via VPN.
-        var usual = entries.Where(e => !string.IsNullOrEmpty(e.Isp)).GroupBy(e => e.NetworkKey)
-            .ToDictionary(g => g.Key, g => g.GroupBy(e => e.Isp!).OrderByDescending(x => x.Count()).First().Key);
+        var usual = HistoryStore.All.Where(e => !string.IsNullOrEmpty(e.Isp)).GroupBy(e => e.NetworkKey)
+            .ToDictionary(g => g.Key, g => NetworkInfoService.UsualIsp(g.Select(e => e.Isp)));
         foreach (var e in entries)
         {
             string network = e.NetworkName + (e.Band is null ? "" : $" · {e.Band}") + (e.SpeedOnly ? "" : " · diagnos");
-            bool vpn = !string.IsNullOrEmpty(e.Isp) && usual.TryGetValue(e.NetworkKey, out var u) && u != e.Isp;
+            bool vpn = !string.IsNullOrEmpty(e.Isp)
+                       && ((usual.TryGetValue(e.NetworkKey, out var u) && u is not null && u != e.Isp) || NetworkInfoService.LooksLikeVpnProvider(e.Isp));
             string route = string.IsNullOrEmpty(e.Isp) ? "" : vpn ? $"{e.Isp} · troligen VPN" : e.Isp;
             _rows.Add(new HistoryRow(
                 e.When.ToString("yyyy-MM-dd HH:mm"),

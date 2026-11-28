@@ -3,6 +3,11 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.2.3] – 2026-11-28
+
+- **Rättat**: operatören saknades i hastighetstestet och historiken, så VPN kunde inte kännas igen. Operatören hämtas nu även från reservtjänster om Cloudflare inte lämnar den.
+- **Förbättrat**: VPN känns igen redan vid första mätningen när trafiken går ut via en känd VPN-tjänst eller ett serverbolag, och markeras med **troligen VPN** i historiken.
+
 ## [1.2.2] – 2026-11-28
 
 - **Förbättrat**: historiken under *Hastighetstest* har en bredare kolumn för nätverk och operatör. Nätets namn klipps inte längre av, och operatören visas på en egen rad – med **troligen VPN** när mätningen gått ut via en annan operatör än vanligt.

@@ -3,6 +3,13 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.2.1] – 2026-11-28
+
+- **Rättat**: hastighetstestet visade för låg slutsiffra jämfört med mätaren under testet. Tiden det tog att stänga anslutningarna efter mätningen räknades med – via VPN kunde det dra ner resultatet rejält. Nu räknas bara själva mätningen.
+- **Förbättrat**: uppstarten räknas inte med i resultatet förrän hastigheten hunnit stabilisera sig, vilket ger rättvisare värden via VPN och med lång svarstid.
+- **Nytt**: resultatet visar både **snitt** och **topp** (bästa sekunden), och förklarar om hastigheten varierade mycket under testet.
+- **Nytt**: hastighetstestet känner igen när trafiken går ut via en annan operatör än vanligt – till exempel **VPN i routern** – och jämför bara med tidigare mätningar som gått samma väg.
+
 ## [1.2.0] – 2026-11-14
 
 - **Nytt**: sidan **Hastighetstest** – mät ping, jitter, nedladdning och uppladdning med en mätare som visar hastigheten medan testet pågår.

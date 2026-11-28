@@ -17,7 +17,9 @@ public sealed record SpeedResult(
     double UploadMbps,
     string? Server,
     string? Isp,
-    string? PublicIp);
+    string? PublicIp,
+    double DownloadPeakMbps = 0,
+    double UploadPeakMbps = 0);
 
 /// <summary>
 /// Hastighetstest mot Cloudflares öppna mätservrar (speed.cloudflare.com) – samma som används av
@@ -32,8 +34,12 @@ public sealed class SpeedTestService
     public int DownloadStreams { get; init; } = 6;
     public int UploadStreams { get; init; } = 4;
 
-    /// <summary>Tid i början av varje fas som inte räknas (TCP slow start m.m.).</summary>
-    private static readonly TimeSpan Warmup = TimeSpan.FromSeconds(1.5);
+    /// <summary>
+    /// Tid i början av varje fas som inte räknas (uppkoppling och TCP slow start). Minst 1,5 s och en
+    /// fjärdedel av fasen – via VPN eller med lång svarstid tar det längre tid innan hastigheten stabiliserats.
+    /// </summary>
+    private static TimeSpan WarmupFor(TimeSpan duration) =>
+        TimeSpan.FromSeconds(Math.Max(1.5, duration.TotalSeconds * 0.25));
 
     private sealed class Counter { public long Bytes; public int Errors; }
 
@@ -47,12 +53,12 @@ public sealed class SpeedTestService
         progress.Report(new SpeedProgress(SpeedPhase.Latency, 0, 0));
         var (ping, jitter) = await MeasureLatencyAsync(progress, ct);
 
-        var down = await MeasureThroughputAsync(SpeedPhase.Download, DownloadStreams, DownloadDuration, DownloadWorker, progress, ct);
-        var up = await MeasureThroughputAsync(SpeedPhase.Upload, UploadStreams, UploadDuration, UploadWorker, progress, ct);
+        var (down, downPeak) = await MeasureThroughputAsync(SpeedPhase.Download, DownloadStreams, DownloadDuration, DownloadWorker, progress, ct);
+        var (up, upPeak) = await MeasureThroughputAsync(SpeedPhase.Upload, UploadStreams, UploadDuration, UploadWorker, progress, ct);
 
         progress.Report(new SpeedProgress(SpeedPhase.Done, 0, 1));
         return new SpeedResult(DateTime.Now, ping, jitter, down, up,
-            string.IsNullOrWhiteSpace(server) ? null : server, info?.Isp, info?.Ip);
+            string.IsNullOrWhiteSpace(server) ? null : server, info?.Isp, info?.Ip, downPeak, upPeak);
     }
 
     // ---------------------------------------------------------------- Latens
@@ -100,19 +106,24 @@ public sealed class SpeedTestService
 
     // ---------------------------------------------------------------- Genomströmning
 
-    private async Task<double> MeasureThroughputAsync(
+    /// <summary>
+    /// Mäter genomströmningen. Returnerar snittet för den stabila delen av fasen (efter uppstarten) och
+    /// toppvärdet (bästa sekunden). Live-värdet under testet är hastigheten den senaste sekunden.
+    /// </summary>
+    private async Task<(double Average, double Peak)> MeasureThroughputAsync(
         SpeedPhase phase, int streams, TimeSpan duration,
         Func<Counter, CancellationToken, Task> worker,
         IProgress<SpeedProgress> progress, CancellationToken ct)
     {
+        var warmup = WarmupFor(duration);
         var counter = new Counter();
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var sw = Stopwatch.StartNew();
         var workers = Enumerable.Range(0, streams).Select(_ => worker(counter, stop.Token)).ToArray();
 
         var samples = new List<(double t, long bytes)> { (0, 0) };
-        long warmBytes = -1;
-        double warmT = 0;
+        long warmBytes = -1, endBytes = 0;
+        double warmT = 0, endT = 0, peak = 0;
 
         try
         {
@@ -123,7 +134,12 @@ public sealed class SpeedTestService
                 long b = Interlocked.Read(ref counter.Bytes);
                 samples.Add((t, b));
 
-                if (warmBytes < 0 && sw.Elapsed >= Warmup) { warmBytes = b; warmT = t; }
+                // Mätfönstrets slut sätts här – inte efter att arbetarna stoppats. Tiden det tar att stänga
+                // anslutningarna (särskilt via VPN) får inte räknas med, då blir resultatet för lågt.
+                endT = t;
+                endBytes = b;
+
+                if (warmBytes < 0 && sw.Elapsed >= warmup) { warmBytes = b; warmT = t; }
 
                 // Momentan hastighet över senaste sekunden
                 var past = samples[0];
@@ -131,6 +147,7 @@ public sealed class SpeedTestService
                     if (samples[k].t <= t - 1.0) { past = samples[k]; break; }
                 double dt = t - past.t;
                 double mbps = dt > 0 ? (b - past.bytes) * 8 / dt / 1_000_000 : 0;
+                if (warmBytes >= 0 && dt >= 0.9) peak = Math.Max(peak, mbps);
                 progress.Report(new SpeedProgress(phase, mbps, Math.Min(1, t / duration.TotalSeconds)));
 
                 if (b == 0 && counter.Errors >= streams * 3)
@@ -143,11 +160,10 @@ public sealed class SpeedTestService
             try { await Task.WhenAll(workers); } catch { /* avbrutna arbetare */ }
         }
 
-        double endT = sw.Elapsed.TotalSeconds;
-        long endBytes = Interlocked.Read(ref counter.Bytes);
-        if (warmBytes < 0) { warmBytes = 0; warmT = 0; }
-        double seconds = Math.Max(0.1, endT - warmT);
-        return (endBytes - warmBytes) * 8 / seconds / 1_000_000;
+        double seconds = endT - warmT;
+        if (warmBytes < 0 || seconds <= 0.5) { warmBytes = 0; seconds = endT; } // för kort fas – använd hela
+        double average = seconds > 0 ? (endBytes - warmBytes) * 8 / seconds / 1_000_000 : 0;
+        return (average, Math.Max(peak, average));
     }
 
     private static async Task DownloadWorker(Counter counter, CancellationToken ct)

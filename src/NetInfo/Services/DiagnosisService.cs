@@ -331,6 +331,7 @@ public static class DiagnosisService
             LossPercent = Math.Max(gw.LossPercent, inet.LossPercent),
             Rssi = wifi?.Rssi,
             Band = wifi?.Band,
+            Isp = pub?.Isp,
         };
 
         return Finish(findings, segments, bottleneck, facts, history);

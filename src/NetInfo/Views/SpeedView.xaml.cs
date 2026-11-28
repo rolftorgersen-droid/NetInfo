@@ -15,7 +15,8 @@ namespace NetInfo.Views;
 /// </summary>
 public partial class SpeedView : UserControl
 {
-    public sealed record HistoryRow(string When, string Ping, string Down, string Up, string Network);
+    public sealed record HistoryRow(string When, string Ping, string Down, string Up, string Network, string Route,
+        Visibility RouteVisibility, string Tip);
 
     private readonly ObservableCollection<HistoryRow> _rows = [];
     private CancellationTokenSource? _cts;
@@ -289,13 +290,24 @@ public partial class SpeedView : UserControl
     private void LoadHistory()
     {
         _rows.Clear();
-        foreach (var e in HistoryStore.All.Where(e => e.DownMbps is not null).OrderByDescending(e => e.When).Take(50))
+        var entries = HistoryStore.All.Where(e => e.DownMbps is not null).OrderByDescending(e => e.When).Take(50).ToList();
+        // Vanligaste operatören per nät – avviker en mätning är den troligen gjord via VPN.
+        var usual = entries.Where(e => !string.IsNullOrEmpty(e.Isp)).GroupBy(e => e.NetworkKey)
+            .ToDictionary(g => g.Key, g => g.GroupBy(e => e.Isp!).OrderByDescending(x => x.Count()).First().Key);
+        foreach (var e in entries)
+        {
+            string network = e.NetworkName + (e.Band is null ? "" : $" · {e.Band}") + (e.SpeedOnly ? "" : " · diagnos");
+            bool vpn = !string.IsNullOrEmpty(e.Isp) && usual.TryGetValue(e.NetworkKey, out var u) && u != e.Isp;
+            string route = string.IsNullOrEmpty(e.Isp) ? "" : vpn ? $"{e.Isp} · troligen VPN" : e.Isp;
             _rows.Add(new HistoryRow(
                 e.When.ToString("yyyy-MM-dd HH:mm"),
                 Format.Ms(e.InternetMs),
                 $"{Format.Mbps(e.DownMbps!.Value)} Mbit/s",
                 $"{Format.Mbps(e.UpMbps ?? 0)} Mbit/s",
-                e.NetworkName + (e.SpeedOnly ? "" : " · diagnos") + (e.Band is null ? "" : $" · {e.Band}") + (string.IsNullOrEmpty(e.Isp) ? "" : $" · {e.Isp}")));
+                network, route,
+                route.Length == 0 ? Visibility.Collapsed : Visibility.Visible,
+                route.Length == 0 ? network : $"{network}\n{route}"));
+        }
         NoHistory.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 

@@ -3,6 +3,10 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.2.2] – 2026-11-28
+
+- **Förbättrat**: historiken under *Hastighetstest* har en bredare kolumn för nätverk och operatör. Nätets namn klipps inte längre av, och operatören visas på en egen rad – med **troligen VPN** när mätningen gått ut via en annan operatör än vanligt.
+
 ## [1.2.1] – 2026-11-28
 
 - **Rättat**: hastighetstestet visade för låg slutsiffra jämfört med mätaren under testet. Tiden det tog att stänga anslutningarna efter mätningen räknades med – via VPN kunde det dra ner resultatet rejält. Nu räknas bara själva mätningen.

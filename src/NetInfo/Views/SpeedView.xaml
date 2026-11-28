@@ -124,17 +124,17 @@
                 <StackPanel>
                     <Grid Margin="18,12">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="160" />
-                            <ColumnDefinition Width="110" />
-                            <ColumnDefinition Width="140" />
-                            <ColumnDefinition Width="140" />
+                            <ColumnDefinition Width="130" />
+                            <ColumnDefinition Width="70" />
+                            <ColumnDefinition Width="115" />
+                            <ColumnDefinition Width="115" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="DATUM" Style="{StaticResource Label}" />
                         <TextBlock Grid.Column="1" Text="PING" Style="{StaticResource Label}" />
                         <TextBlock Grid.Column="2" Text="NED" Style="{StaticResource Label}" />
                         <TextBlock Grid.Column="3" Text="UPP" Style="{StaticResource Label}" />
-                        <TextBlock Grid.Column="4" Text="NÄTVERK" Style="{StaticResource Label}" />
+                        <TextBlock Grid.Column="4" Text="NÄTVERK / OPERATÖR" Style="{StaticResource Label}" />
                     </Grid>
                     <TextBlock x:Name="NoHistory" Text="Inga tester ännu." Style="{StaticResource Muted}" Margin="18,0,18,16" />
                     <ItemsControl x:Name="HistoryList">
@@ -143,17 +143,21 @@
                                 <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="18,10">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="160" />
-                                            <ColumnDefinition Width="110" />
-                                            <ColumnDefinition Width="140" />
-                                            <ColumnDefinition Width="140" />
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="70" />
+                                            <ColumnDefinition Width="115" />
+                                            <ColumnDefinition Width="115" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="{Binding When}" Foreground="{StaticResource MutedBrush}" />
                                         <TextBlock Grid.Column="1" Text="{Binding Ping}" />
                                         <TextBlock Grid.Column="2" Text="{Binding Down}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" />
                                         <TextBlock Grid.Column="3" Text="{Binding Up}" Foreground="{StaticResource Accent2Brush}" FontWeight="SemiBold" />
-                                        <TextBlock Grid.Column="4" Text="{Binding Network}" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" />
+                                        <StackPanel Grid.Column="4" ToolTip="{Binding Tip}">
+                                            <TextBlock Text="{Binding Network}" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Route}" Foreground="{StaticResource MutedBrush}" FontSize="11.5" TextWrapping="Wrap"
+                                                       Visibility="{Binding RouteVisibility}" />
+                                        </StackPanel>
                                     </Grid>
                                 </Border>
                             </DataTemplate>

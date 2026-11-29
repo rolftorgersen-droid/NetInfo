@@ -72,6 +72,7 @@ public partial class MainWindow : Window
                 "Nearby" => new NearbyView(),
                 "Devices" => new DevicesView(),
                 "Diagnosis" => new DiagnosisView(),
+                "Router" => new RouterView(),
                 "Tools" => new ToolsView(),
                 "Settings" => new SettingsView(),
                 "About" => new AboutView(),

@@ -3,6 +3,12 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.3.0] – 2026-11-28
+
+- **Nytt**: sidan Router – modell och adresser för din router, och på ASUS-routrar även VPN Fusion: slå på och av direkt i NetInfo, utan att logga in i routerns webbsida.
+- **Nytt**: välj vilka enheter i nätet som ska gå via VPN, med en bock per enhet.
+- **Nytt**: jämför hastigheten med och utan VPN med ett klick – NetInfo växlar själv, mäter båda och säger om VPN är flaskhalsen.
+
 ## [1.2.3] – 2026-11-28
 
 - **Rättat**: operatören saknades i hastighetstestet och historiken, så VPN kunde inte kännas igen. Operatören hämtas nu även från reservtjänster om Cloudflare inte lämnar den.

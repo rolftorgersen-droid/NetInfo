@@ -76,6 +76,10 @@
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE9D9;" /><TextBlock Text="Diagnos &amp; förslag" /></StackPanel>
                     </RadioButton>
 
+                    <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Tag="Router" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xEA18;" /><TextBlock Text="Router" /></StackPanel>
+                    </RadioButton>
+
                     <TextBlock Text="OMGIVNING" Style="{StaticResource Label}" Margin="12,22,0,8" />
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Tag="Nearby" Checked="Nav_Checked">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE704;" /><TextBlock Text="Närliggande nät" /></StackPanel>

@@ -14,6 +14,8 @@ public enum HeatLayer
     Band6,
     /// <summary>Hastigheten i hemnätet (nedladdning från NAS) i Mbit/s.</summary>
     Speed,
+    /// <summary>Mobilens mätningar på webben: nedladdning ut till rolfit.se i Mbit/s.</summary>
+    Mobile,
 }
 
 /// <summary>Beräkningar för täckningskartan: värden per mätpunkt, interpolering och färger.</summary>
@@ -29,10 +31,18 @@ public static class HeatmapMath
     public const double GoodMbps = 100;
 
     /// <summary>Gränsen för "bra" i lagrets enhet (dBm eller Mbit/s).</summary>
-    public static double GoodFor(HeatLayer layer) => layer == HeatLayer.Speed ? GoodMbps : GoodRssi;
+    public static double GoodFor(HeatLayer layer) => layer switch
+    {
+        HeatLayer.Speed => GoodMbps,
+        HeatLayer.Mobile => 50,
+        _ => GoodRssi,
+    };
+
+    /// <summary>Om lagret visar hastighet (Mbit/s) i stället för signal (dBm).</summary>
+    public static bool IsSpeed(HeatLayer layer) => layer is HeatLayer.Speed or HeatLayer.Mobile;
 
     /// <summary>Färg för ett värde i lagrets enhet.</summary>
-    public static Color ColorFor(HeatLayer layer, double value) => layer == HeatLayer.Speed ? SpeedColor(value) : ColorFor(value);
+    public static Color ColorFor(HeatLayer layer, double value) => IsSpeed(layer) ? SpeedColor(value) : ColorFor(value);
 
     /// <summary>Färg för en hastighet: rött under 10 Mbit/s, grönt från 400 Mbit/s (logaritmisk skala).</summary>
     public static Color SpeedColor(double mbps)
@@ -58,7 +68,7 @@ public static class HeatmapMath
     public static double? Value(HeatPoint pt, HeatLayer layer, string ownSsid)
     {
         if (layer == HeatLayer.Connected) return pt.AvgRssi;
-        if (layer == HeatLayer.Speed) return pt.LocalDownMbps;
+        if (IsSpeed(layer)) return pt.LocalDownMbps; // mobilens punkter görs om till HeatPoint med hastigheten här
         var band = BandOf(layer)!;
         int? best = pt.Band == band && pt.Ssid == ownSsid ? pt.AvgRssi : null;
         foreach (var n in pt.Networks)
@@ -74,6 +84,7 @@ public static class HeatmapMath
     {
         if (layer == HeatLayer.Connected) return p.Points.Count > 0;
         if (layer == HeatLayer.Speed) return p.Points.Any(pt => pt.LocalDownMbps is not null);
+        if (layer == HeatLayer.Mobile) return p.Mobile.Any(m => m.DownMbps is not null);
         var band = BandOf(layer)!;
         return p.Points.Any(pt => (pt.Ssid == ownSsid && pt.Band == band)
                                   || pt.Networks.Any(n => n.Ssid == ownSsid && n.Band == band));
@@ -118,7 +129,7 @@ public static class HeatmapMath
         long covered = 0, good = 0;
         var goodLimit = GoodFor(layer);
         // Hastighet interpoleras logaritmiskt (100 → 400 Mbit/s är ett lika stort steg som 25 → 100).
-        bool log = layer == HeatLayer.Speed;
+        bool log = IsSpeed(layer);
 
         for (int j = 0; j < gh; j++)
         {

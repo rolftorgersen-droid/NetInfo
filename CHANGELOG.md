@@ -3,6 +3,12 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.7.0] – 2026-12-08
+
+- **Nytt**: Till webben – spara täckningskartan som en fil och öppna den på rolfit.se/tackning i mobilen eller på en annan dator. Planritning, signal per band, hastighet och förslag följer med.
+- **Nytt**: Från webben – hämta in mätningar som gjorts med mobilen på rolfit.se/tackning, eller en karta som skapats där.
+- **Nytt**: lagret Mobil på täckningskartan visar mobilens mätningar (hastighet ut till rolfit.se).
+
 ## [1.6.0] – 2026-12-08
 
 - **Nytt**: förslag på Täckningskartan – NetInfo räknar fram en bättre plats för routern utifrån dina mätningar och visar den som en ring på kartan, med hur många platser som väntas få bra signal.

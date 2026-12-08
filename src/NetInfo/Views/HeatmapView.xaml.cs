@@ -65,7 +65,7 @@ public partial class HeatmapView : UserControl
         var has = HeatmapStore.Items.Count > 0;
         EmptyCard.Visibility = has ? Visibility.Collapsed : Visibility.Visible;
         MapArea.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
-        ImageButton.IsEnabled = ExportButton.IsEnabled = DeleteButton.IsEnabled = NameBox.IsEnabled = _project is not null;
+        ImageButton.IsEnabled = ExportButton.IsEnabled = DeleteButton.IsEnabled = NameBox.IsEnabled = WebExportButton.IsEnabled = _project is not null;
         NameBox.Text = _project?.Name ?? "";
         if (!has) return;
 
@@ -529,6 +529,15 @@ public partial class HeatmapView : UserControl
     /// <summary>Punkterna i ordning, numrerade från 1.</summary>
     private List<HeatPoint> Ordered() => _project?.Points.OrderBy(p => p.When).ToList() ?? [];
 
+    /// <summary>Mobilens mätningar som tillfälliga punkter, med hastigheten i <see cref="HeatPoint.LocalDownMbps"/>.</summary>
+    private List<HeatPoint> MobileAsPoints() =>
+        _project?.Mobile.OrderBy(m => m.When).Select(m => new HeatPoint
+        {
+            X = m.X, Y = m.Y, When = m.When,
+            Name = (m.Name.Length > 0 ? m.Name : "Mobil") + (m.PingMs is double ms ? $" · {ms:0} ms" : ""),
+            LocalDownMbps = m.DownMbps, LocalUpMbps = m.UpMbps,
+        }).ToList() ?? [];
+
     private static string PointLabel(HeatPoint p, List<HeatPoint> ordered)
     {
         var no = ordered.IndexOf(p) + 1;
@@ -551,7 +560,9 @@ public partial class HeatmapView : UserControl
         var s = Scale;
         var own = HeatmapMath.OwnSsid(_project);
         var ordered = Ordered();
-        var values = ordered
+        // Mobilens mätningar visas som tillfälliga punkter (de går inte att välja eller mäta om här).
+        var source = _layer == HeatLayer.Mobile ? MobileAsPoints() : ordered;
+        var values = source
             .Select(q => (p: q, v: HeatmapMath.Value(q, _layer, own)))
             .Where(x => x.v is not null)
             .Select(x => (x.p, v: x.v!.Value))
@@ -562,6 +573,7 @@ public partial class HeatmapView : UserControl
         Layer5.IsEnabled = HeatmapMath.LayerHasData(_project, HeatLayer.Band5, own) || _project.Points.Count == 0;
         Layer6.IsEnabled = HeatmapMath.LayerHasData(_project, HeatLayer.Band6, own) || _project.Points.Count == 0;
         LayerSpeed.IsEnabled = HeatmapMath.LayerHasData(_project, HeatLayer.Speed, own) || _project.Points.Count == 0;
+        LayerMobile.Visibility = _project.Mobile.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         LayerNote.Visibility = Visibility.Collapsed;
         if (_layer == HeatLayer.Speed && _project.Points.Count > 0)
         {
@@ -604,7 +616,7 @@ public partial class HeatmapView : UserControl
         // Mätpunkterna
         foreach (var (p, v) in values)
             AddPointMarker(p, v, s, p == _selected);
-        foreach (var p in ordered.Where(q => values.All(x => x.p != q)))
+        foreach (var p in source.Where(q => values.All(x => x.p != q)))
             AddPointMarker(p, null, s, p == _selected);
 
         // Platser från "före"-mätningen som inte mätts om än
@@ -735,6 +747,7 @@ public partial class HeatmapView : UserControl
     private void RenderAdvice(string own, List<HeatPoint> ordered)
     {
         AdviceList.Children.Clear();
+        _adviceItems.Clear();
         if (_project is null || _project.Points.Count == 0)
         {
             AdviceCard.Visibility = Visibility.Collapsed;
@@ -786,8 +799,11 @@ public partial class HeatmapView : UserControl
         AdviceCard.Visibility = AdviceList.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private readonly List<(string Title, string Text)> _adviceItems = [];
+
     private void AddAdvice(string glyph, string title, string text, string brushKey)
     {
+        _adviceItems.Add((title, text));
         var row = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
         var icon = new TextBlock
         {
@@ -885,7 +901,7 @@ public partial class HeatmapView : UserControl
     /// <summary>Ett värde i det valda lagrets enhet som text.</summary>
     private string ValueText(double v, bool shortUnit = false)
     {
-        if (_layer == HeatLayer.Speed) return $"{Format.Mbps(v)}" + (shortUnit ? "" : " Mbit/s");
+        if (HeatmapMath.IsSpeed(_layer)) return $"{Format.Mbps(v)}" + (shortUnit ? "" : " Mbit/s");
         if (v <= HeatmapMath.Unheard) return "hörs ej";
         return shortUnit ? $"{v:0}" : $"{v:0} dBm";
     }
@@ -973,7 +989,7 @@ public partial class HeatmapView : UserControl
             return;
         }
         var sb = new StringBuilder();
-        var speed = _layer == HeatLayer.Speed;
+        var speed = HeatmapMath.IsSpeed(_layer);
         var limit = HeatmapMath.GoodFor(_layer);
         var what = speed ? "hastighet" : "signal";
         var good = values.Count(x => x.v >= limit);
@@ -1013,6 +1029,95 @@ public partial class HeatmapView : UserControl
         >= -75 => ("Svag – lägre hastighet", "WarnBrush"),
         _ => ("Mycket svag – risk för avbrott", "BadBrush"),
     };
+
+    // ------------------------------------------------------------------ Webben (rolfit.se/tackning)
+
+    private void WebExport_Click(object sender, RoutedEventArgs e)
+    {
+        if (_project is null) return;
+        var dlg = new SaveFileDialog
+        {
+            Title = "Spara kartan för webben",
+            Filter = "Täckningskarta (*.json)|*.json",
+            FileName = $"Täckningskarta {(_project.Name.Length > 0 ? _project.Name : "karta")}.json",
+        };
+        if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
+        try
+        {
+            File.WriteAllText(dlg.FileName, HeatmapWeb.Export(_project, _adviceItems, _placement, _mesh));
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Filen kunde inte sparas.\n\n{ex.Message}", AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (MessageBox.Show(
+                $"Kartan är sparad.\n\nÖppna {HeatmapWeb.WebUrl} i mobilen eller på en annan dator och välj Öppna karta från NetInfo. " +
+                "Lägg filen där du når den, t.ex. i OneDrive, iCloud eller Google Drive, eller skicka den till dig själv.\n\n" +
+                "Mät med mobilen och tryck Spara fil – sedan hämtar du in mätningarna här med Från webben….\n\nÖppna webbsidan nu?",
+                AppInfo.Name, MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
+        {
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(HeatmapWeb.WebUrl) { UseShellExecute = true }); }
+            catch { /* ingen webbläsare */ }
+        }
+    }
+
+    private void WebImport_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "Hämta mätningar från webben",
+            Filter = "Täckningskarta (*.json)|*.json|Alla filer|*.*",
+        };
+        if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
+
+        HeatmapWeb.WebMap web;
+        try { web = HeatmapWeb.Read(File.ReadAllText(dlg.FileName)); }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Filen kunde inte läsas.\n\n{ex.Message}", AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        // Samma karta som finns här: hämta bara in mobilens nya mätningar.
+        var existing = HeatmapStore.Items.FirstOrDefault(p => web.Id is Guid id && p.Id == id);
+        if (existing is not null)
+        {
+            var added = HeatmapWeb.MergeMobile(existing, web.Mobile);
+            HeatmapStore.Save();
+            Open(existing);
+            if (added > 0) LayerMobile.IsChecked = true;
+            MessageBox.Show(added == 0 ? "Filen innehöll inga nya mätningar från mobilen."
+                    : $"{added} {(added == 1 ? "mätning" : "mätningar")} från mobilen hämtades in. De visas i lagret Mobil.",
+                AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        // En karta som skapats på webben (eller på en annan dator): lägg till som ny karta.
+        var project = new HeatProject
+        {
+            Id = web.Id ?? Guid.NewGuid(),
+            Name = web.Name,
+            RouterX = web.RouterX,
+            RouterY = web.RouterY,
+            Points = web.Points,
+            Mobile = web.Mobile,
+        };
+        if (web.Image is not null)
+        {
+            try
+            {
+                var file = $"{project.Id:N}{web.ImageExtension ?? ".jpg"}";
+                File.WriteAllBytes(System.IO.Path.Combine(HeatmapStore.Folder, file), web.Image);
+                project.ImageFile = file;
+            }
+            catch { /* tom ruta i stället */ }
+        }
+        HeatmapStore.Items.Add(project);
+        HeatmapStore.Save();
+        Open(project);
+        if (project.Points.Count == 0 && project.Mobile.Count > 0) LayerMobile.IsChecked = true;
+    }
 
     // ------------------------------------------------------------------ Export
 

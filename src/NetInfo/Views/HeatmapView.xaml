@@ -14,6 +14,10 @@
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
                     <Button x:Name="NewButton" Content="Ny karta" Style="{StaticResource PrimaryButton}" Click="New_Click" Margin="0,0,10,0" />
                     <Button x:Name="ImageButton" Content="Byt planritning" Click="ChangeImage_Click" Margin="0,0,10,0" />
+                    <Button x:Name="WebExportButton" Content="Till webben…" Click="WebExport_Click" Margin="0,0,10,0"
+                            ToolTip="Spara kartan som fil och öppna den på rolfit.se/tackning – i mobilen eller på en annan dator" />
+                    <Button x:Name="WebImportButton" Content="Från webben…" Click="WebImport_Click" Margin="0,0,10,0"
+                            ToolTip="Hämta in mobilens mätningar från en fil som sparats på rolfit.se/tackning" />
                     <Button x:Name="ExportButton" Content="Spara bild" Click="Export_Click" Margin="0,0,10,0" />
                     <Button x:Name="DeleteButton" Content="Ta bort karta" Click="DeleteMap_Click" />
                 </StackPanel>
@@ -76,6 +80,8 @@
                                     <RadioButton x:Name="Layer6" Style="{StaticResource Segment}" GroupName="Layer" Content="6 GHz" Tag="Band6" Checked="Layer_Checked" />
                                     <RadioButton x:Name="LayerSpeed" Style="{StaticResource Segment}" GroupName="Layer" Content="Hastighet" Tag="Speed" Checked="Layer_Checked"
                                                  ToolTip="Wi-Fi-nätets verkliga hastighet, mätt mot NAS:en i hemnätet" />
+                                    <RadioButton x:Name="LayerMobile" Style="{StaticResource Segment}" GroupName="Layer" Content="Mobil" Tag="Mobile" Checked="Layer_Checked"
+                                                 Visibility="Collapsed" ToolTip="Mätningar med mobilen på rolfit.se/tackning (hastighet ut till rolfit.se)" />
                                 </StackPanel>
                             </Border>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">

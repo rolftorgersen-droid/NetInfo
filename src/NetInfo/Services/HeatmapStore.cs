@@ -38,6 +38,21 @@ public sealed class HeatPoint
     public List<HeatNetwork> Networks { get; set; } = [];
 }
 
+/// <summary>En mätning gjord med mobilen på rolfit.se/tackning/ (svarstid och hastighet ut till rolfit.se).</summary>
+public sealed class MobilePoint
+{
+    public string Id { get; set; } = "";
+    public double X { get; set; }
+    public double Y { get; set; }
+    public string Name { get; set; } = "";
+    public DateTime When { get; set; }
+    public string Device { get; set; } = "";
+    public double? PingMs { get; set; }
+    public double? JitterMs { get; set; }
+    public double? DownMbps { get; set; }
+    public double? UpMbps { get; set; }
+}
+
 /// <summary>En täckningskarta: en planritning (eller tom ruta), routerns plats och mätpunkterna.</summary>
 public sealed class HeatProject
 {
@@ -51,6 +66,9 @@ public sealed class HeatProject
     public double? RouterX { get; set; }
     public double? RouterY { get; set; }
     public List<HeatPoint> Points { get; set; } = [];
+
+    /// <summary>Mätningar gjorda med mobilen på webben och importerade hit.</summary>
+    public List<MobilePoint> Mobile { get; set; } = [];
 
     /// <summary>Mätningen före en ändring (t.ex. att routern flyttades), för jämförelse. Null = ingen jämförelse.</summary>
     public List<HeatPoint>? Baseline { get; set; }

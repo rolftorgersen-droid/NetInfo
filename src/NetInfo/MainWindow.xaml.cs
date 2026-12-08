@@ -69,6 +69,7 @@ public partial class MainWindow : Window
                 "Speed" => new SpeedView(),
                 "Wifi" => new WifiView(),
                 "Walk" => new SignalWalkView(),
+                "Heatmap" => new HeatmapView(),
                 "Nearby" => new NearbyView(),
                 "Devices" => new DevicesView(),
                 "Diagnosis" => new DiagnosisView(),

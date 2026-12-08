@@ -3,6 +3,14 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.4.0] – 2026-12-08
+
+- **Nytt**: sidan Täckningskarta – lägg in en planritning (eller börja med en tom ruta), markera routern och mät på olika ställen. NetInfo ritar en värmekarta över hela ytan som visar var Wi-Fi är starkt och var det är svagt.
+- **Nytt**: kartan kan visas för den anslutning datorn faktiskt fick, eller per band (2,4, 5 och 6 GHz) – varje mätning skannar också närliggande nät.
+- **Nytt**: klicka på en mätpunkt för att se signal, länkhastighet, åtkomstpunkt, ditt nät per band och hur många grannät som ligger på samma kanal.
+- **Nytt**: sammanfattning med hur stor del av ytan som har bra signal, var det är svagast och åt vilket håll från routern de svaga platserna ligger.
+- **Nytt**: flera kartor, t.ex. en per våning, och kartan kan sparas som bild (PNG).
+
 ## [1.3.0] – 2026-11-28
 
 - **Nytt**: sidan Router – modell och adresser för din router, och på ASUS-routrar även VPN Fusion: slå på och av direkt i NetInfo, utan att logga in i routerns webbsida.

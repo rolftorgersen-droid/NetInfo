@@ -3,6 +3,12 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.5.0] – 2026-12-08
+
+- **Nytt**: Hastighet i hemnätet på Täckningskartan – mät Wi-Fi-nätets verkliga hastighet mot en delad mapp på din NAS (t.ex. Synology). Bredbandet påverkar inte resultatet.
+- **Nytt**: varje mätpunkt kan också mäta upp- och nedladdning mot NAS:en, och kartan har fått lagret Hastighet som visar var nätet är snabbt och var det är långsamt.
+- **Förbättrat**: punktdetaljerna och sammanfattningen visar hastigheten – snabbast, långsammast och hur stor del av ytan som klarar minst 100 Mbit/s.
+
 ## [1.4.0] – 2026-12-08
 
 - **Nytt**: sidan Täckningskarta – lägg in en planritning (eller börja med en tom ruta), markera routern och mät på olika ställen. NetInfo ritar en värmekarta över hela ytan som visar var Wi-Fi är starkt och var det är svagt.

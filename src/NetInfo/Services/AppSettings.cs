@@ -28,6 +28,11 @@ public sealed class AppSettings
     /// <summary>Hastighetstest ingår i diagnosen.</summary>
     public bool DiagnosisSpeedTest { get; set; } = true;
 
+    /// <summary>Delad mapp i hemnätet (t.ex. \\nas\public) för hastighetstest utan bredbandet.</summary>
+    public string LocalSpeedFolder { get; set; } = "";
+    /// <summary>Täckningskartan mäter också hastigheten mot mappen ovan vid varje punkt.</summary>
+    public bool HeatmapLocalSpeed { get; set; } = true;
+
     /// <summary>ASUS-routerns adress för VPN Fusion-sidan (tom = gissas från standardgatewayen).</summary>
     public string AsusAddress { get; set; } = "";
     public string AsusUser { get; set; } = "";

@@ -16,7 +16,7 @@ När du ansluter till ett nätverk kan NetInfo köra en diagnos som pekar ut fla
 | **Hastighetstest** | Ping, jitter, nedladdning och uppladdning med mätare – jämförs med länkens kapacitet och tidigare mätningar |
 | **Wi-Fi & signal** | Signal i dBm (live, varje sekund) med graf, kanal, band, Wi-Fi-standard, länkhastighet, säkerhet |
 | **Signalvandring** | Mät i varje rum – se var signalen är svag och var en mesh-nod gör mest nytta |
-| **Täckningskarta** | Planritning med värmekarta: markera routern, mät på olika ställen och se täckningen per band |
+| **Täckningskarta** | Planritning med värmekarta: markera routern, mät på olika ställen och se täckningen per band och hastigheten mot NAS:en |
 | **Enheter i nätet** | Alla enheter i det egna nätet: namn, IP, MAC, tillverkare, modell, svarstid och typ |
 | **Diagnos & förslag** | Mäter dator → länk → router → operatör → internet, hittar flaskhalsen, betyg 0–100, råd, historik och rapport (HTML/PDF) |
 | **Närliggande nät** | Alla Wi-Fi-nät som hörs, kanaldiagram och förslag på bästa kanal (2,4 / 5 / 6 GHz) |

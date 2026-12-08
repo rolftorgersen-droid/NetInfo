@@ -12,6 +12,8 @@ public enum HeatLayer
     Band24,
     Band5,
     Band6,
+    /// <summary>Hastigheten i hemnätet (nedladdning från NAS) i Mbit/s.</summary>
+    Speed,
 }
 
 /// <summary>Beräkningar för täckningskartan: värden per mätpunkt, interpolering och färger.</summary>
@@ -22,6 +24,22 @@ public static class HeatmapMath
 
     /// <summary>Gränsen för "bra" signal – räcker för video och samtal.</summary>
     public const int GoodRssi = -67;
+
+    /// <summary>Gränsen för "bra" hastighet i hemnätet (Mbit/s).</summary>
+    public const double GoodMbps = 100;
+
+    /// <summary>Gränsen för "bra" i lagrets enhet (dBm eller Mbit/s).</summary>
+    public static double GoodFor(HeatLayer layer) => layer == HeatLayer.Speed ? GoodMbps : GoodRssi;
+
+    /// <summary>Färg för ett värde i lagrets enhet.</summary>
+    public static Color ColorFor(HeatLayer layer, double value) => layer == HeatLayer.Speed ? SpeedColor(value) : ColorFor(value);
+
+    /// <summary>Färg för en hastighet: rött under 10 Mbit/s, grönt från 400 Mbit/s (logaritmisk skala).</summary>
+    public static Color SpeedColor(double mbps)
+    {
+        var t = Math.Clamp((Math.Log10(Math.Max(mbps, 1)) - 1) / (Math.Log10(400) - 1), 0, 1);
+        return FromHsv(t * 120, 0.85, 0.95);
+    }
 
     public static string? BandOf(HeatLayer layer) => layer switch
     {
@@ -36,10 +54,11 @@ public static class HeatmapMath
         p.Points.Where(x => x.Ssid.Length > 0).GroupBy(x => x.Ssid)
             .OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault() ?? "";
 
-    /// <summary>Signalen (dBm) vid en punkt för ett lager, eller null om det saknas uppgifter.</summary>
-    public static int? Value(HeatPoint pt, HeatLayer layer, string ownSsid)
+    /// <summary>Värdet vid en punkt för ett lager (dBm, eller Mbit/s för hastighet), eller null om det saknas uppgifter.</summary>
+    public static double? Value(HeatPoint pt, HeatLayer layer, string ownSsid)
     {
         if (layer == HeatLayer.Connected) return pt.AvgRssi;
+        if (layer == HeatLayer.Speed) return pt.LocalDownMbps;
         var band = BandOf(layer)!;
         int? best = pt.Band == band && pt.Ssid == ownSsid ? pt.AvgRssi : null;
         foreach (var n in pt.Networks)
@@ -47,13 +66,14 @@ public static class HeatmapMath
                 best = best is null ? n.Rssi : Math.Max(best.Value, n.Rssi);
         // Skanningen gjordes men det egna nätet hördes inte på bandet: räkna det som mycket svagt.
         if (best is null && pt.Networks.Count > 0) return Unheard;
-        return best;
+        return best is null ? null : best.Value;
     }
 
     /// <summary>Om det egna nätet över huvud taget har hörts på lagrets band.</summary>
     public static bool LayerHasData(HeatProject p, HeatLayer layer, string ownSsid)
     {
         if (layer == HeatLayer.Connected) return p.Points.Count > 0;
+        if (layer == HeatLayer.Speed) return p.Points.Any(pt => pt.LocalDownMbps is not null);
         var band = BandOf(layer)!;
         return p.Points.Any(pt => (pt.Ssid == ownSsid && pt.Band == band)
                                   || pt.Networks.Any(n => n.Ssid == ownSsid && n.Band == band));
@@ -88,13 +108,17 @@ public static class HeatmapMath
     /// </summary>
     /// <param name="points">Punkternas läge (0–1) och signal i dBm.</param>
     /// <param name="aspect">Kartans bredd delat med höjd.</param>
-    public static HeatResult Render(IReadOnlyList<(double X, double Y, double Rssi)> points, double aspect, int gridWidth = 260)
+    /// <param name="layer">Lagret avgör färgskalan och vad som räknas som bra.</param>
+    public static HeatResult Render(IReadOnlyList<(double X, double Y, double Value)> points, double aspect, HeatLayer layer, int gridWidth = 260)
     {
         int gw = gridWidth, gh = Math.Max(2, (int)Math.Round(gridWidth / aspect));
         var pixels = new int[gw * gh];
         const double reach = 0.14;  // full färg inom detta avstånd (andel av kartans bredd)
         const double fadeTo = 0.26; // helt bortonat här
         long covered = 0, good = 0;
+        var goodLimit = GoodFor(layer);
+        // Hastighet interpoleras logaritmiskt (100 → 400 Mbit/s är ett lika stort steg som 25 → 100).
+        bool log = layer == HeatLayer.Speed;
 
         for (int j = 0; j < gh; j++)
         {
@@ -107,21 +131,21 @@ public static class HeatmapMath
                 {
                     double dx = cx - p.X, dy = (cy - p.Y) / aspect;
                     double d2 = dx * dx + dy * dy;
-                    if (d2 < 1e-10) { exact = p.Rssi; dmin = 0; break; }
+                    if (d2 < 1e-10) { exact = p.Value; dmin = 0; break; }
                     double w = 1 / d2; // IDW med potens 2
-                    num += w * p.Rssi;
+                    num += w * (log ? Math.Log10(Math.Max(p.Value, 0.1)) : p.Value);
                     den += w;
                     dmin = Math.Min(dmin, Math.Sqrt(d2));
                 }
                 if (points.Count == 0) continue;
-                double value = double.IsNaN(exact) ? num / den : exact;
+                double value = !double.IsNaN(exact) ? exact : log ? Math.Pow(10, num / den) : num / den;
                 double alpha = dmin <= reach ? 1 : dmin >= fadeTo ? 0 : 1 - (dmin - reach) / (fadeTo - reach);
                 if (alpha <= 0) continue;
 
                 covered++;
-                if (value >= GoodRssi) good++;
+                if (value >= goodLimit) good++;
 
-                var c = ColorFor(value);
+                var c = ColorFor(layer, value);
                 byte a = (byte)Math.Round(alpha * 165);
                 // Pbgra32: färgerna förmultipliceras med alfa.
                 pixels[j * gw + i] = (a << 24) | (c.R * a / 255 << 16) | (c.G * a / 255 << 8) | (c.B * a / 255);

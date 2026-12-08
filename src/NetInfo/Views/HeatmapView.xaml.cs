@@ -34,6 +34,8 @@ public partial class HeatmapView : UserControl
     public HeatmapView()
     {
         InitializeComponent();
+        NasFolder.Text = AppSettings.Current.LocalSpeedFolder;
+        NasEachPoint.IsChecked = AppSettings.Current.HeatmapLocalSpeed;
         _live.Tick += async (_, _) => await LiveAsync();
         Loaded += async (_, _) =>
         {
@@ -375,6 +377,24 @@ public partial class HeatmapView : UserControl
                 return;
             }
 
+            // Hastigheten i hemnätet mot NAS:en (efter skanningen, som annars stör mätningen).
+            LocalSpeedResult? speed = null;
+            var folder = AppSettings.Current.LocalSpeedFolder;
+            if (NasEachPoint.IsChecked == true && folder.Length > 0)
+            {
+                Progress.IsIndeterminate = true;
+                try
+                {
+                    speed = await LocalSpeedService.RunAsync(folder, 4, new Progress<string>(t => ProgressText.Text = t + " stå still med datorn."));
+                    ShowNasStatus(null);
+                }
+                catch (Exception ex)
+                {
+                    ShowNasStatus($"Hastigheten kunde inte mätas: {ex.Message}", bad: true);
+                }
+                finally { Progress.IsIndeterminate = false; }
+            }
+
             var last = samples[^1];
             List<double> ok;
             lock (pings) ok = pings.Where(p => p is not null).Select(p => p!.Value).ToList();
@@ -396,6 +416,8 @@ public partial class HeatmapView : UserControl
                 RouterMs = ok.Count == 0 ? null : ok.Average(),
                 RouterLoss = pings.Count == 0 ? 0 : (pings.Count - ok.Count) * 100.0 / pings.Count,
                 Networks = networks.Select(n => new HeatNetwork(n.Ssid, n.Bssid, n.Band, n.Channel, n.Rssi)).ToList(),
+                LocalDownMbps = speed?.DownMbps,
+                LocalUpMbps = speed?.UpMbps,
             };
             if (replacing is not null) project.Points.Remove(replacing);
             project.Points.Add(point);
@@ -412,6 +434,69 @@ public partial class HeatmapView : UserControl
             ProgressPanel.Visibility = Visibility.Collapsed;
             UpdateMeasureButton();
         }
+    }
+
+    // ------------------------------------------------------------------ Hastighet i hemnätet
+
+    private void SaveNasFolder()
+    {
+        var folder = NasFolder.Text.Trim().TrimEnd('\\');
+        if (folder == AppSettings.Current.LocalSpeedFolder) return;
+        AppSettings.Current.LocalSpeedFolder = folder;
+        AppSettings.Current.Save();
+        ShowNasStatus(null);
+    }
+
+    private void NasFolder_LostFocus(object sender, RoutedEventArgs e) => SaveNasFolder();
+
+    private void NasEachPoint_Click(object sender, RoutedEventArgs e)
+    {
+        AppSettings.Current.HeatmapLocalSpeed = NasEachPoint.IsChecked == true;
+        AppSettings.Current.Save();
+    }
+
+    private void NasBrowse_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFolderDialog { Title = "Välj en delad mapp på NAS:en" };
+        if (NasFolder.Text.Trim() is { Length: > 0 } current && Directory.Exists(current)) dlg.InitialDirectory = current;
+        if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
+        NasFolder.Text = dlg.FolderName;
+        SaveNasFolder();
+    }
+
+    private async void NasTest_Click(object sender, RoutedEventArgs e)
+    {
+        SaveNasFolder();
+        var folder = AppSettings.Current.LocalSpeedFolder;
+        NasTestButton.IsEnabled = false;
+        try
+        {
+            ShowNasStatus("Kontrollerar mappen…");
+            if (await Task.Run(() => LocalSpeedService.Validate(folder)) is { } error)
+            {
+                ShowNasStatus(error, bad: true);
+                return;
+            }
+            var r = await LocalSpeedService.RunAsync(folder, 4, new Progress<string>(t => ShowNasStatus(t)));
+            var sb = new StringBuilder($"↓ {Format.Mbps(r.DownMbps)} Mbit/s · ↑ {Format.Mbps(r.UpMbps)} Mbit/s");
+            if (_hasWifi && LiveRssi.Text is { Length: > 1 } rssi) sb.Append($" vid {rssi} dBm");
+            sb.Append('.');
+            if (!r.Uncached) sb.Append(" Nedladdningen kan delvis ha lästs från datorns cache och visa för högt.");
+            if (Math.Max(r.DownMbps, r.UpMbps) is > 0 and < 2) sb.Append(" Mycket lågt – kontrollera att datorn är ansluten till hemnätet.");
+            ShowNasStatus(sb.ToString());
+        }
+        catch (Exception ex)
+        {
+            ShowNasStatus($"Testet misslyckades: {ex.Message}", bad: true);
+        }
+        finally { NasTestButton.IsEnabled = true; }
+    }
+
+    private void ShowNasStatus(string? text, bool bad = false)
+    {
+        NasStatus.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
+        NasStatus.Text = text ?? "";
+        NasStatus.Foreground = bad ? Res("BadBrush") : Res("MutedBrush");
     }
 
     private void RemovePoint_Click(object sender, RoutedEventArgs e)
@@ -469,8 +554,20 @@ public partial class HeatmapView : UserControl
         Layer24.IsEnabled = HeatmapMath.LayerHasData(_project, HeatLayer.Band24, own) || _project.Points.Count == 0;
         Layer5.IsEnabled = HeatmapMath.LayerHasData(_project, HeatLayer.Band5, own) || _project.Points.Count == 0;
         Layer6.IsEnabled = HeatmapMath.LayerHasData(_project, HeatLayer.Band6, own) || _project.Points.Count == 0;
+        LayerSpeed.IsEnabled = HeatmapMath.LayerHasData(_project, HeatLayer.Speed, own) || _project.Points.Count == 0;
         LayerNote.Visibility = Visibility.Collapsed;
-        if (_layer != HeatLayer.Connected && _project.Points.Count > 0)
+        if (_layer == HeatLayer.Speed && _project.Points.Count > 0)
+        {
+            var missing = _project.Points.Count(q => q.LocalDownMbps is null);
+            if (missing > 0)
+            {
+                LayerNote.Text = missing == _project.Points.Count
+                    ? "Ingen punkt har mätts mot NAS:en än. Ange mappen under Hastighet i hemnätet och mät igen."
+                    : $"{missing} punkter mättes utan hastighetstest och visas inte i det här lagret. Mät om dem för att få med dem.";
+                LayerNote.Visibility = Visibility.Visible;
+            }
+        }
+        else if (_layer != HeatLayer.Connected && _project.Points.Count > 0)
         {
             if (!HeatmapMath.LayerHasData(_project, _layer, own))
             {
@@ -488,7 +585,7 @@ public partial class HeatmapView : UserControl
         double goodShare = 0;
         if (values.Count > 0)
         {
-            var r = HeatmapMath.Render(values.Select(x => (x.p.X, x.p.Y, (double)x.v)).ToList(), _w / _h);
+            var r = HeatmapMath.Render(values.Select(x => (x.p.X, x.p.Y, x.v)).ToList(), _w / _h, _layer);
             HeatImage.Source = r.Bitmap;
             goodShare = r.GoodShare;
         }
@@ -551,13 +648,13 @@ public partial class HeatmapView : UserControl
         AddLabel("Router", x, y + d / 2 + 2 * s, s, bold: true);
     }
 
-    private void AddPointMarker(HeatPoint p, int? value, double s, bool selected)
+    private void AddPointMarker(HeatPoint p, double? value, double s, bool selected)
     {
         var d = (selected ? 24 : 18) * s;
         var dot = new Ellipse
         {
             Width = d, Height = d,
-            Fill = value is int v ? new SolidColorBrush(HeatmapMath.ColorFor(v)) : Res("MutedBrush"),
+            Fill = value is double v ? new SolidColorBrush(HeatmapMath.ColorFor(_layer, v)) : Res("MutedBrush"),
             Stroke = selected ? Res("AccentBrush") : Brushes.White,
             StrokeThickness = (selected ? 4 : 2.5) * s,
         };
@@ -565,7 +662,15 @@ public partial class HeatmapView : UserControl
         Canvas.SetLeft(dot, x - d / 2);
         Canvas.SetTop(dot, y - d / 2);
         Markers.Children.Add(dot);
-        AddLabel(value is int vv ? (vv <= HeatmapMath.Unheard ? "hörs ej" : $"{vv}") : "–", x, y + d / 2 + 2 * s, s, bold: selected);
+        AddLabel(value is double vv ? ValueText(vv, shortUnit: true) : "–", x, y + d / 2 + 2 * s, s, bold: selected);
+    }
+
+    /// <summary>Ett värde i det valda lagrets enhet som text.</summary>
+    private string ValueText(double v, bool shortUnit = false)
+    {
+        if (_layer == HeatLayer.Speed) return $"{Format.Mbps(v)}" + (shortUnit ? "" : " Mbit/s");
+        if (v <= HeatmapMath.Unheard) return "hörs ej";
+        return shortUnit ? $"{v:0}" : $"{v:0} dBm";
     }
 
     private void AddLabel(string text, double cx, double top, double s, bool bold)
@@ -609,13 +714,15 @@ public partial class HeatmapView : UserControl
         sb.AppendLine($"Nät: {p.Ssid} · {p.Band}" + (p.Channel > 0 ? $" · kanal {p.Channel}" : ""));
         sb.AppendLine($"Åtkomstpunkt: {p.Bssid}");
         sb.AppendLine("Router: " + (p.RouterMs is null ? "svarar inte" : Format.Ms(p.RouterMs) + (p.RouterLoss > 0 ? $" · {p.RouterLoss:0} % förlust" : "")));
+        if (p.LocalDownMbps is double down)
+            sb.AppendLine($"Hemnätet (NAS): ↓ {Format.Mbps(down)} · ↑ {Format.Mbps(p.LocalUpMbps ?? 0)} Mbit/s");
 
         if (p.Networks.Count > 0)
         {
             var perBand = new[] { HeatLayer.Band24, HeatLayer.Band5, HeatLayer.Band6 }
                 .Select(l => (band: HeatmapMath.BandOf(l)!, v: HeatmapMath.Value(p, l, own)))
                 .Where(x => x.v is not null && x.v > HeatmapMath.Unheard)
-                .Select(x => $"{x.band} {x.v} dBm")
+                .Select(x => $"{x.band} {x.v:0} dBm")
                 .ToList();
             sb.AppendLine("Ditt nät per band: " + (perBand.Count > 0 ? string.Join(" · ", perBand) : "–"));
 
@@ -634,7 +741,7 @@ public partial class HeatmapView : UserControl
         PointDetails.Text = sb.ToString();
     }
 
-    private void RenderSummary(List<(HeatPoint p, int v)> values, List<HeatPoint> ordered, double goodShare)
+    private void RenderSummary(List<(HeatPoint p, double v)> values, List<HeatPoint> ordered, double goodShare)
     {
         if (_project is null || values.Count == 0)
         {
@@ -642,16 +749,21 @@ public partial class HeatmapView : UserControl
             return;
         }
         var sb = new StringBuilder();
-        var good = values.Count(x => x.v >= HeatmapMath.GoodRssi);
-        sb.Append($"{values.Count} mätpunkter, {good} med bra signal (minst {HeatmapMath.GoodRssi} dBm). ");
+        var speed = _layer == HeatLayer.Speed;
+        var limit = HeatmapMath.GoodFor(_layer);
+        var what = speed ? "hastighet" : "signal";
+        var good = values.Count(x => x.v >= limit);
+        sb.Append($"{values.Count} mätpunkter, {good} med bra {what} (minst {(speed ? $"{limit:0} Mbit/s" : $"{limit:0} dBm")}). ");
         if (values.Count >= 3)
-            sb.Append($"Ungefär {goodShare * 100:0} % av det mätta området har bra signal. ");
+            sb.Append($"Ungefär {goodShare * 100:0} % av det mätta området har bra {what}. ");
+        if (speed)
+            sb.Append($"Snabbast {Format.Mbps(values.Max(x => x.v))} Mbit/s, långsammast {Format.Mbps(values.Min(x => x.v))} Mbit/s. ");
 
-        var weak = values.Where(x => x.v < HeatmapMath.GoodRssi).OrderBy(x => x.v).ToList();
+        var weak = values.Where(x => x.v < limit).OrderBy(x => x.v).ToList();
         if (weak.Count > 0)
         {
-            sb.Append("Svagast: " + string.Join(", ", weak.Take(3).Select(x =>
-                $"{PointLabel(x.p, ordered)} ({(x.v <= HeatmapMath.Unheard ? "hörs ej" : $"{x.v} dBm")})")) + ". ");
+            sb.Append((speed ? "Långsammast: " : "Svagast: ") + string.Join(", ", weak.Take(3).Select(x =>
+                $"{PointLabel(x.p, ordered)} ({ValueText(x.v)})")) + ". ");
 
             if (_project.RouterX is double rx && _project.RouterY is double ry)
             {

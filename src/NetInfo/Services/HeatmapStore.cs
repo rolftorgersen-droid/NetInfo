@@ -26,6 +26,10 @@ public sealed class HeatPoint
     public double? RouterMs { get; set; }
     public double RouterLoss { get; set; }
 
+    /// <summary>Hastighet i hemnätet mot NAS-mappen (Mbit/s), om den mättes.</summary>
+    public double? LocalDownMbps { get; set; }
+    public double? LocalUpMbps { get; set; }
+
     /// <summary>Alla nät som hördes vid punkten (egna och grannarnas), från en Wi-Fi-skanning.</summary>
     public List<HeatNetwork> Networks { get; set; } = [];
 }

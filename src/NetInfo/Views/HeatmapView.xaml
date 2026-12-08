@@ -74,6 +74,8 @@
                                     <RadioButton x:Name="Layer24" Style="{StaticResource Segment}" GroupName="Layer" Content="2,4 GHz" Tag="Band24" Checked="Layer_Checked" />
                                     <RadioButton x:Name="Layer5" Style="{StaticResource Segment}" GroupName="Layer" Content="5 GHz" Tag="Band5" Checked="Layer_Checked" />
                                     <RadioButton x:Name="Layer6" Style="{StaticResource Segment}" GroupName="Layer" Content="6 GHz" Tag="Band6" Checked="Layer_Checked" />
+                                    <RadioButton x:Name="LayerSpeed" Style="{StaticResource Segment}" GroupName="Layer" Content="Hastighet" Tag="Speed" Checked="Layer_Checked"
+                                                 ToolTip="Wi-Fi-nätets verkliga hastighet, mätt mot NAS:en i hemnätet" />
                                 </StackPanel>
                             </Border>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -129,6 +131,23 @@
                             </StackPanel>
                             <Button x:Name="RouterButton" Content="Markera routern" Margin="0,14,0,0" Click="Router_Click"
                                     ToolTip="Klicka sedan på kartan där routern står" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Hastighet i hemnätet -->
+                    <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                        <StackPanel>
+                            <TextBlock Text="HASTIGHET I HEMNÄTET" Style="{StaticResource Label}" />
+                            <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Text="Mät Wi-Fi-nätets verkliga hastighet mot en delad mapp på NAS:en – bredbandet påverkar inte resultatet." />
+                            <TextBox x:Name="NasFolder" Margin="0,10,0,0" LostFocus="NasFolder_LostFocus" ToolTip="T.ex. \\DS220\public eller \\192.168.1.10\home" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button x:Name="NasTestButton" Content="Testa nu" Click="NasTest_Click" />
+                                <Button Style="{StaticResource GhostButton}" Content="Bläddra…" Margin="8,0,0,0" Click="NasBrowse_Click" />
+                            </StackPanel>
+                            <CheckBox x:Name="NasEachPoint" Content="Mät hastigheten vid varje punkt" Margin="0,12,0,0" Click="NasEachPoint_Click"
+                                      ToolTip="Mätningen tar då ungefär 8 sekunder längre" />
+                            <TextBlock x:Name="NasStatus" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed" />
                         </StackPanel>
                     </Border>
 

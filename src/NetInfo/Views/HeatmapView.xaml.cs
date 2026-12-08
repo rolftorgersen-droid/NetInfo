@@ -254,6 +254,13 @@ public partial class HeatmapView : UserControl
             _selected = hit;
             _pending = null;
         }
+        else if (GhostAt(p, hitRadius) is { } ghost)
+        {
+            // Klick på en plats från "före"-mätningen: mät om exakt där.
+            _selected = null;
+            _pending = new Point(ghost.X, ghost.Y);
+            PointName.Text = ghost.Name;
+        }
         else
         {
             _selected = null;
@@ -415,7 +422,7 @@ public partial class HeatmapView : UserControl
                 LinkMbps = samples.Average(s => s.TxMbps),
                 RouterMs = ok.Count == 0 ? null : ok.Average(),
                 RouterLoss = pings.Count == 0 ? 0 : (pings.Count - ok.Count) * 100.0 / pings.Count,
-                Networks = networks.Select(n => new HeatNetwork(n.Ssid, n.Bssid, n.Band, n.Channel, n.Rssi)).ToList(),
+                Networks = networks.Select(n => new HeatNetwork(n.Ssid, n.Bssid, n.Band, n.Channel, n.Rssi) { WidthMHz = n.WidthMHz }).ToList(),
                 LocalDownMbps = speed?.DownMbps,
                 LocalUpMbps = speed?.UpMbps,
             };
@@ -600,6 +607,21 @@ public partial class HeatmapView : UserControl
         foreach (var p in ordered.Where(q => values.All(x => x.p != q)))
             AddPointMarker(p, null, s, p == _selected);
 
+        // Platser från "före"-mätningen som inte mätts om än
+        foreach (var g in Ghosts())
+            AddGhostMarker(g, s);
+
+        // Förslag på kartan
+        _placement = HeatmapAdvisor.SuggestRouter(_project, _w / _h);
+        _mesh = HeatmapAdvisor.SuggestMesh(_project, _w / _h);
+        if (ShowAdviceBox.IsChecked == true)
+        {
+            if (_placement is { WorthMoving: true } pl)
+                AddAdviceMarker(pl.X * _w, pl.Y * _h, "Ny plats för routern?", s);
+            if (_mesh is { } mesh && (_placement is not { WorthMoving: true } || _placement.GoodAfter < _placement.Total))
+                AddAdviceMarker(mesh.X * _w, mesh.Y * _h, "Mesh-nod här?", s);
+        }
+
         // Vald plats för nästa mätning
         if (_pending is Point pend)
         {
@@ -626,6 +648,201 @@ public partial class HeatmapView : UserControl
 
         RenderPointCard(ordered, own);
         RenderSummary(values, ordered, goodShare);
+        RenderCompare();
+        RenderAdvice(own, ordered);
+    }
+
+    // ------------------------------------------------------------------ Förslag och före/efter
+
+    private PlacementAdvice? _placement;
+    private MeshAdvice? _mesh;
+
+    /// <summary>Punkter från "före"-mätningen som ännu inte har mätts om.</summary>
+    private List<HeatPoint> Ghosts() =>
+        _project?.Baseline is { Count: > 0 } b
+            ? b.Where(g => HeatmapAdvisor.Match(g, _project.Points, _w / _h) is null).ToList()
+            : [];
+
+    private HeatPoint? GhostAt(Point p, double radius) =>
+        Ghosts().Select(g => (g, d: Math.Sqrt(Math.Pow((g.X - p.X) * _w, 2) + Math.Pow((g.Y - p.Y) * _h, 2))))
+            .Where(x => x.d <= radius).OrderBy(x => x.d).Select(x => x.g).FirstOrDefault();
+
+    private void AddGhostMarker(HeatPoint g, double s)
+    {
+        var d = 18 * s;
+        var ring = new Ellipse
+        {
+            Width = d, Height = d,
+            Stroke = Brushes.White, StrokeThickness = 2 * s,
+            StrokeDashArray = new DoubleCollection { 1.5, 1.5 },
+            Fill = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)),
+            Opacity = 0.8,
+        };
+        double x = g.X * _w, y = g.Y * _h;
+        Canvas.SetLeft(ring, x - d / 2);
+        Canvas.SetTop(ring, y - d / 2);
+        Markers.Children.Add(ring);
+        AddLabel($"före {g.AvgRssi}", x, y + d / 2 + 2 * s, s, bold: false);
+    }
+
+    private void AddAdviceMarker(double x, double y, string text, double s)
+    {
+        var d = 34 * s;
+        var ring = new Ellipse
+        {
+            Width = d, Height = d,
+            Stroke = Res("AccentBrush"), StrokeThickness = 3 * s,
+            StrokeDashArray = new DoubleCollection { 2, 1.2 },
+            Fill = new SolidColorBrush(Color.FromArgb(50, 59, 130, 246)),
+        };
+        Canvas.SetLeft(ring, x - d / 2);
+        Canvas.SetTop(ring, y - d / 2);
+        Markers.Children.Add(ring);
+        AddLabel(text, x, y + d / 2 + 2 * s, s, bold: true);
+    }
+
+    private void RenderCompare()
+    {
+        var has = _project?.Baseline is { Count: > 0 };
+        ClearBaselineButton.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
+        MovedButton.Content = has ? "Börja om jämförelsen…" : "Jag har ändrat något…";
+        if (_project is null || !has || HeatmapAdvisor.Compare(_project, _w / _h) is not { } c)
+        {
+            CompareCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+        CompareCard.Visibility = Visibility.Visible;
+        CompareTitle.Text = $"Före och efter – jämfört med mätningen {_project.BaselineDate:d MMMM HH:mm}";
+        if (c.Matched == 0)
+        {
+            CompareText.Text = $"Mät om på de {c.BaselineCount} streckade platserna på kartan (klicka på en ring och tryck Mät här), så jämförs resultatet här.";
+            return;
+        }
+        var sb = new StringBuilder();
+        sb.Append($"{c.Matched} av {c.BaselineCount} platser är ommätta. ");
+        sb.Append($"Signalen är i snitt {(c.AvgDelta >= 0 ? "+" : "−")}{Math.Abs(c.AvgDelta):0} dBm {(c.AvgDelta >= 0 ? "starkare" : "svagare")}");
+        sb.Append($" – bättre på {c.Better}, sämre på {c.Worse}, ungefär lika på {c.Matched - c.Better - c.Worse}. ");
+        sb.Append($"Bra signal: {c.GoodBefore} → {c.GoodAfter} av {c.Matched}. ");
+        if (c.SpeedBefore is double sb0 && c.SpeedAfter is double sa)
+            sb.Append($"Hastighet i hemnätet i snitt {Format.Mbps(sb0)} → {Format.Mbps(sa)} Mbit/s. ");
+        sb.Append(c.AvgDelta >= 3 || c.GoodAfter > c.GoodBefore ? "Ändringen gav en förbättring."
+            : c.AvgDelta <= -3 || c.GoodAfter < c.GoodBefore ? "Det blev sämre – överväg att gå tillbaka."
+            : "Ingen tydlig skillnad.");
+        if (c.Matched < c.BaselineCount) sb.Append(" Mät de återstående platserna för en säkrare jämförelse.");
+        CompareText.Text = sb.ToString();
+    }
+
+    private void RenderAdvice(string own, List<HeatPoint> ordered)
+    {
+        AdviceList.Children.Clear();
+        if (_project is null || _project.Points.Count == 0)
+        {
+            AdviceCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        // Routerplacering
+        if (_project.RouterX is null)
+            AddAdvice("\uE701", "Routerplacering", "Markera var routern står, så kan NetInfo räkna fram en bättre placering.", "MutedBrush");
+        else if (_placement is null)
+            AddAdvice("\uE701", "Routerplacering", "Mät på minst fyra ställen (både nära och långt från routern) för ett förslag på placering.", "MutedBrush");
+        else if (_placement.WorthMoving)
+            AddAdvice("\uE701", "Flytta routern?",
+                $"Om routern flyttas till den streckade ringen på kartan beräknas {_placement.GoodAfter} av {_placement.Total} platser få bra signal (nu {_placement.GoodNow}), " +
+                $"och den svagaste går från {_placement.WorstNow:0} till ungefär {_placement.WorstAfter:0} dBm. " +
+                "Ställ den gärna högt och fritt – inte i ett skåp, bakom tv:n eller nära golvet.", "AccentBrush");
+        else
+            AddAdvice("\uE701", "Routerplacering",
+                _placement.GoodNow == _placement.Total
+                    ? "Routern står bra – alla platser som den täcker har bra signal."
+                    : "En flytt av routern inom det mätta området ger ingen tydlig förbättring. De svaga platserna ligger för långt bort eller bakom för mycket – där är en mesh-nod bättre.",
+                "GoodBrush");
+
+        // Mesh-nod
+        if (_mesh is { } mesh && (_placement is not { WorthMoving: true } || _placement.GoodAfter < _placement.Total))
+            AddAdvice("\uE839", "Mesh-nod eller accesspunkt",
+                $"{mesh.WeakCount} {(mesh.WeakCount == 1 ? "plats har" : "platser har")} svag signal. Ställ en mesh-nod vid ringen nära {PointLabel(mesh.Near, ordered)} " +
+                $"({mesh.Near.AvgRssi} dBm) – där är signalen fortfarande bra, så noden får en stabil förbindelse till routern och räcker längre ut. " +
+                "Har routern en nätverksport ledig fungerar en kabel till noden allra bäst.", "WarnBrush");
+
+        // Kanaler
+        var channels = HeatmapAdvisor.SuggestChannels(_project, own);
+        if (channels.Count == 0 && _project.Points.All(q => q.Networks.Count == 0))
+            AddAdvice("\uE704", "Kanaler", "Mät igen för kanalråd – nyare mätningar skannar också grannarnas nät.", "MutedBrush");
+        foreach (var c in channels)
+        {
+            var a = c.Advice;
+            if (c.ShouldChange)
+                AddAdvice("\uE704", $"Byt kanal på {c.Band}",
+                    $"Ditt nät använder kanal {a.CurrentChannel}, som är {ChannelAnalyzer.LoadText(a.CurrentLoad).ToLower()} ({a.CurrentNeighbours} grannät stör). " +
+                    $"Kanal {a.BestLabel} är {ChannelAnalyzer.LoadText(a.BestLoad).ToLower()} i hela hemmet." +
+                    (a.BestIsDfs ? " Det är en DFS-kanal: routern kan behöva byta kanal om den upptäcker radar, och vissa äldre enheter ser den inte." : "") +
+                    " Byt i routerns inställningar för trådlöst nätverk.", "WarnBrush");
+            else
+                AddAdvice("\uE704", $"Kanal på {c.Band}",
+                    $"Kanal {a.CurrentChannel} är bra vald – {ChannelAnalyzer.LoadText(a.CurrentLoad).ToLower()} med {a.CurrentNeighbours} störande grannät. Ingen ändring behövs.", "GoodBrush");
+        }
+
+        AdviceCard.Visibility = AdviceList.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void AddAdvice(string glyph, string title, string text, string brushKey)
+    {
+        var row = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
+        var icon = new TextBlock
+        {
+            Text = glyph,
+            FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
+            FontSize = 16,
+            Foreground = Res(brushKey),
+            Margin = new Thickness(0, 2, 12, 0),
+            VerticalAlignment = VerticalAlignment.Top,
+        };
+        DockPanel.SetDock(icon, Dock.Left);
+        row.Children.Add(icon);
+        var body = new StackPanel();
+        body.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, FontSize = 14 });
+        body.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 13, Foreground = Res("MutedBrush"), Margin = new Thickness(0, 3, 0, 0), MaxWidth = 1000, HorizontalAlignment = HorizontalAlignment.Left });
+        row.Children.Add(body);
+        AdviceList.Children.Add(row);
+    }
+
+    private void ShowAdvice_Click(object sender, RoutedEventArgs e) => Render();
+
+    private void Moved_Click(object sender, RoutedEventArgs e)
+    {
+        if (_project is null) return;
+        if (_project.Points.Count == 0)
+        {
+            MessageBox.Show("Mät först på några ställen. Sedan kan du spara mätningen som \"före\" och jämföra efter en ändring.", AppInfo.Name,
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (MessageBox.Show(
+                "Mätpunkterna sparas som \"före\" och kartan töms. Platserna visas som streckade ringar – klicka på en ring och mät igen, så jämförs före och efter.\n\n" +
+                "Har du flyttat routern? Tryck sedan på Flytta routern och markera den nya platsen.\n\nFortsätt?",
+                AppInfo.Name, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        _project.Baseline = [.. _project.Points];
+        _project.BaselineDate = DateTime.Now;
+        _project.BaselineRouterX = _project.RouterX;
+        _project.BaselineRouterY = _project.RouterY;
+        _project.Points.Clear();
+        _selected = null;
+        _pending = null;
+        HeatmapStore.Save();
+        Render();
+    }
+
+    private void ClearBaseline_Click(object sender, RoutedEventArgs e)
+    {
+        if (_project?.Baseline is null) return;
+        if (MessageBox.Show("Ta bort \"före\"-mätningen? De nuvarande mätpunkterna ligger kvar.", AppInfo.Name,
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        _project.Baseline = null;
+        _project.BaselineDate = null;
+        _project.BaselineRouterX = _project.BaselineRouterY = null;
+        HeatmapStore.Save();
+        Render();
     }
 
     private void AddRouterMarker(double x, double y, double s)
@@ -737,6 +954,13 @@ public partial class HeatmapView : UserControl
             sb.Append($"Nät som hördes här: {p.Networks.Select(n => n.Ssid).Distinct().Count()}");
         }
         else sb.Append("Ingen skanning av närliggande nät gjordes vid den här punkten.");
+        if (_project.Baseline is { Count: > 0 } && HeatmapAdvisor.Match(p, _project.Baseline, _w / _h) is { } before)
+        {
+            var delta = p.AvgRssi - before.AvgRssi;
+            sb.AppendLine().Append($"Före: {before.AvgRssi} dBm → nu {p.AvgRssi} dBm ({(delta >= 0 ? "+" : "−")}{Math.Abs(delta)})");
+            if (before.LocalDownMbps is double bd && p.LocalDownMbps is double ad)
+                sb.Append($", hemnätet {Format.Mbps(bd)} → {Format.Mbps(ad)} Mbit/s");
+        }
         sb.AppendLine().Append($"Mätt {p.When:yyyy-MM-dd HH:mm}");
         PointDetails.Text = sb.ToString();
     }

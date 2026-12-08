@@ -3,7 +3,11 @@ using System.Text.Json;
 namespace NetInfo.Services;
 
 /// <summary>Ett Wi-Fi-nät (en åtkomstpunkt) som hördes vid en mätpunkt på täckningskartan.</summary>
-public sealed record HeatNetwork(string Ssid, string Bssid, string Band, int Channel, int Rssi);
+public sealed record HeatNetwork(string Ssid, string Bssid, string Band, int Channel, int Rssi)
+{
+    /// <summary>Kanalbredd i MHz (20, 40, 80 …), används för kanalråden.</summary>
+    public int WidthMHz { get; init; } = 20;
+}
 
 /// <summary>En mätpunkt på täckningskartan. X och Y är andelar (0–1) av kartans bredd och höjd.</summary>
 public sealed class HeatPoint
@@ -47,6 +51,12 @@ public sealed class HeatProject
     public double? RouterX { get; set; }
     public double? RouterY { get; set; }
     public List<HeatPoint> Points { get; set; } = [];
+
+    /// <summary>Mätningen före en ändring (t.ex. att routern flyttades), för jämförelse. Null = ingen jämförelse.</summary>
+    public List<HeatPoint>? Baseline { get; set; }
+    public DateTime? BaselineDate { get; set; }
+    public double? BaselineRouterX { get; set; }
+    public double? BaselineRouterY { get; set; }
 }
 
 /// <summary>Täckningskartorna, sparas i %LocalAppData%\NetInfo\tackningskarta\.</summary>

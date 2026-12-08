@@ -131,6 +131,10 @@
                             </StackPanel>
                             <Button x:Name="RouterButton" Content="Markera routern" Margin="0,14,0,0" Click="Router_Click"
                                     ToolTip="Klicka sedan på kartan där routern står" />
+                            <Button x:Name="MovedButton" Content="Jag har ändrat något…" Margin="0,8,0,0" Click="Moved_Click"
+                                    ToolTip="Spara mätningen som &quot;före&quot; och mät om på samma ställen – t.ex. efter att routern flyttats eller en mesh-nod lagts till" />
+                            <Button x:Name="ClearBaselineButton" Content="Ta bort jämförelsen" Style="{StaticResource GhostButton}" Margin="0,6,0,0"
+                                    Click="ClearBaseline_Click" Visibility="Collapsed" />
                         </StackPanel>
                     </Border>
 
@@ -170,11 +174,35 @@
                 </StackPanel>
             </Grid>
 
+            <!-- Före och efter -->
+            <Border x:Name="CompareCard" Style="{StaticResource Card}" Margin="0,12,0,0" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE8F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{StaticResource AccentBrush}" FontSize="17" Margin="0,2,12,0" VerticalAlignment="Top" />
+                    <StackPanel>
+                        <TextBlock x:Name="CompareTitle" FontWeight="SemiBold" FontSize="14" />
+                        <TextBlock x:Name="CompareText" TextWrapping="Wrap" FontSize="13.5" MaxWidth="1000" LineHeight="21" Margin="0,4,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!-- Sammanfattning -->
             <Border x:Name="SummaryCard" Style="{StaticResource Card}" Margin="0,12,0,0" Visibility="Collapsed">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE82F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{StaticResource WarnBrush}" FontSize="17" Margin="0,2,12,0" VerticalAlignment="Top" />
                     <TextBlock x:Name="SummaryText" TextWrapping="Wrap" FontSize="13.5" MaxWidth="1000" LineHeight="21" />
+                </StackPanel>
+            </Border>
+
+            <!-- Förslag -->
+            <Border x:Name="AdviceCard" Style="{StaticResource Card}" Margin="0,12,0,0" Visibility="Collapsed">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,4">
+                        <CheckBox x:Name="ShowAdviceBox" DockPanel.Dock="Right" Content="Visa förslagen på kartan" IsChecked="True" Click="ShowAdvice_Click" VerticalAlignment="Center" />
+                        <TextBlock Text="Förslag" Style="{StaticResource H2}" FontSize="17" />
+                    </DockPanel>
+                    <StackPanel x:Name="AdviceList" />
+                    <TextBlock Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,10,0,0"
+                               Text="Förslagen är uppskattningar utifrån dina mätningar. Väggar och bjälklag syns inte på ritningen, men de syns i mätvärdena – mät därför gärna på många ställen. Efter en ändring: tryck Jag har ändrat något… och mät om på samma ställen." />
                 </StackPanel>
             </Border>
         </StackPanel>

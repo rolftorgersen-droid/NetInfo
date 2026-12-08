@@ -3,6 +3,13 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.6.0] – 2026-12-08
+
+- **Nytt**: förslag på Täckningskartan – NetInfo räknar fram en bättre plats för routern utifrån dina mätningar och visar den som en ring på kartan, med hur många platser som väntas få bra signal.
+- **Nytt**: förslag på var en mesh-nod gör mest nytta när det finns svaga platser kvar.
+- **Nytt**: kanalråd för 2,4 och 5 GHz utifrån alla grannät som hördes i hemmet.
+- **Nytt**: före och efter – spara mätningen, ändra något (t.ex. flytta routern) och mät om på samma platser för att se skillnaden i signal och hastighet.
+
 ## [1.5.0] – 2026-12-08
 
 - **Nytt**: Hastighet i hemnätet på Täckningskartan – mät Wi-Fi-nätets verkliga hastighet mot en delad mapp på din NAS (t.ex. Synology). Bredbandet påverkar inte resultatet.

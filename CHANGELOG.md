@@ -3,6 +3,10 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.7.1] – 2026-12-12
+
+- **Förbättrat**: NetInfo har fått en ny, gul programikon och logotyp, så att programmet är lättare att känna igen på skrivbordet och i aktivitetsfältet.
+
 ## [1.7.0] – 2026-12-08
 
 - **Nytt**: Till webben – spara täckningskartan som en fil och öppna den på rolfit.se/tackning i mobilen eller på en annan dator. Planritning, signal per band, hastighet och förslag följer med.

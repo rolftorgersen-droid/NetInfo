@@ -21,7 +21,7 @@ public partial class SpeedView : UserControl
     private readonly ObservableCollection<HistoryRow> _rows = [];
     private CancellationTokenSource? _cts;
 
-    private static readonly Brush DownBrush = Gradient("#22D3EE", "#3B82F6");
+    private static readonly Brush DownBrush = Gradient("#FACC15", "#D97706");
     private static readonly Brush UpBrush = Gradient("#A78BFA", "#8B5CF6");
 
     public SpeedView()

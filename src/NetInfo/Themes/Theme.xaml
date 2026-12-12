@@ -2,17 +2,17 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- ============ Färger ============ -->
-    <Color x:Key="BgColor">#0B1020</Color>
-    <Color x:Key="SidebarColor">#0E1428</Color>
-    <Color x:Key="SurfaceColor">#141B31</Color>
-    <Color x:Key="Surface2Color">#1B2440</Color>
-    <Color x:Key="BorderColor">#26304F</Color>
+    <Color x:Key="BgColor">#121110</Color>
+    <Color x:Key="SidebarColor">#161412</Color>
+    <Color x:Key="SurfaceColor">#1D1B17</Color>
+    <Color x:Key="Surface2Color">#26231E</Color>
+    <Color x:Key="BorderColor">#36322A</Color>
     <Color x:Key="TextColor">#E8ECF8</Color>
-    <Color x:Key="MutedColor">#8E99B8</Color>
-    <Color x:Key="AccentColor">#22D3EE</Color>
-    <Color x:Key="Accent2Color">#8B5CF6</Color>
+    <Color x:Key="MutedColor">#ABA493</Color>
+    <Color x:Key="AccentColor">#FACC15</Color>
+    <Color x:Key="Accent2Color">#F59E0B</Color>
     <Color x:Key="GoodColor">#34D399</Color>
-    <Color x:Key="WarnColor">#FBBF24</Color>
+    <Color x:Key="WarnColor">#FB923C</Color>
     <Color x:Key="BadColor">#F87171</Color>
 
     <SolidColorBrush x:Key="BgBrush" Color="{StaticResource BgColor}" />
@@ -27,12 +27,12 @@
     <SolidColorBrush x:Key="GoodBrush" Color="{StaticResource GoodColor}" />
     <SolidColorBrush x:Key="WarnBrush" Color="{StaticResource WarnColor}" />
     <SolidColorBrush x:Key="BadBrush" Color="{StaticResource BadColor}" />
-    <SolidColorBrush x:Key="HoverBrush" Color="#1F2A4A" />
+    <SolidColorBrush x:Key="HoverBrush" Color="#2E2A22" />
 
     <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#22D3EE" Offset="0" />
-        <GradientStop Color="#3B82F6" Offset="0.5" />
-        <GradientStop Color="#8B5CF6" Offset="1" />
+        <GradientStop Color="#D97706" Offset="0" />
+        <GradientStop Color="#B45309" Offset="0.5" />
+        <GradientStop Color="#92400E" Offset="1" />
     </LinearGradientBrush>
 
     <FontFamily x:Key="UiFont">Segoe UI Variable Display, Segoe UI</FontFamily>
@@ -201,7 +201,7 @@
     <!-- ============ ProgressBar ============ -->
     <Style TargetType="ProgressBar">
         <Setter Property="Height" Value="6" />
-        <Setter Property="Foreground" Value="{StaticResource AccentGradient}" />
+        <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
         <Setter Property="Background" Value="{StaticResource Surface2Brush}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Template">
@@ -258,10 +258,10 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="T" CornerRadius="4" Background="#33415F" />
+                    <Border x:Name="T" CornerRadius="4" Background="#474034" />
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="T" Property="Background" Value="#4A5A80" />
+                            <Setter TargetName="T" Property="Background" Value="#6A604C" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

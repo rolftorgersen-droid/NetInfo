@@ -260,25 +260,13 @@ public partial class MainWindow : Window
         UpdateBar.Visibility = Visibility.Collapsed;
     }
 
-    // ----- Mörk titelrad i Windows 10 (20H1+) och Windows 11 -----
+    // ----- Titelrad i temats färger (se Infrastructure/ThemedTitleBar.cs) -----
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 
     private void UseDarkTitleBar()
     {
-        try
-        {
-            var hwnd = new WindowInteropHelper(this).Handle;
-            int on = 1;
-            if (DwmSetWindowAttribute(hwnd, 20, ref on, sizeof(int)) != 0)
-                DwmSetWindowAttribute(hwnd, 19, ref on, sizeof(int)); // äldre Windows 10
-            int caption = 0x0020100B; // COLORREF (0x00BBGGRR) = #0B1020, samma som bakgrunden
-            DwmSetWindowAttribute(hwnd, 35, ref caption, sizeof(int)); // Windows 11: titelradsfärg
-        }
-        catch
-        {
-            // Ingen fara – standardtitelrad används.
-        }
+        global::NetInfo.Infrastructure.ThemedTitleBar.Anvand(this);
     }
 }

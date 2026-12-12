@@ -107,7 +107,7 @@
         <!-- ================= Innehåll ================= -->
         <DockPanel Grid.Column="1">
             <!-- Ny version -->
-            <Border x:Name="UpdateBar" DockPanel.Dock="Top" Visibility="Collapsed" Background="#1A3B82F6" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="18,10">
+            <Border x:Name="UpdateBar" DockPanel.Dock="Top" Visibility="Collapsed" Background="#1AF59E0B" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="18,10">
                 <DockPanel>
                     <StackPanel x:Name="UpdateButtons" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Style="{StaticResource PrimaryButton}" Content="Installera nu" Click="UpdateInstall_Click" />

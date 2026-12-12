@@ -3,6 +3,11 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.7.2] – 2026-12-12
+
+- **Förbättrat**: nytt guldtema som matchar programikonen, med varm grafitgrå bakgrund. Varningar visas nu i orange så att de syns tydligt.
+- **Förbättrat**: Ramen längst upp (titelraden) har samma färger som programmet i Windows 11.
+
 ## [1.7.1] – 2026-12-12
 
 - **Förbättrat**: NetInfo har fått en ny, gul programikon och logotyp, så att programmet är lättare att känna igen på skrivbordet och i aktivitetsfältet.

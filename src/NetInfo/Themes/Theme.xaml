@@ -393,4 +393,11 @@
         <Setter Property="BorderThickness" Value="0,0,1,0" />
     </Style>
 
+    <!-- Rutor för nyckeltal (pastellfärgade i stilen Mjuk, vanliga kort här) -->
+    <Style x:Key="TileLavender" TargetType="Border" BasedOn="{StaticResource Card}" />
+    <Style x:Key="TileBlue" TargetType="Border" BasedOn="{StaticResource Card}" />
+    <Style x:Key="TileMint" TargetType="Border" BasedOn="{StaticResource Card}" />
+    <Style x:Key="TilePink" TargetType="Border" BasedOn="{StaticResource Card}" />
+    <Style x:Key="TileAmber" TargetType="Border" BasedOn="{StaticResource Card}" />
+
 </ResourceDictionary>

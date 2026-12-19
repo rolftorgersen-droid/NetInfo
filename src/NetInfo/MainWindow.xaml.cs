@@ -84,7 +84,12 @@ public partial class MainWindow : Window
         return (T)view;
     }
 
-    private void Navigate(string key) => Host.Content = GetView<FrameworkElement>(key);
+    private void Navigate(string key)
+    {
+        var view = GetView<FrameworkElement>(key);
+        Host.Content = view;
+        if (App.IsSoftTheme) Infrastructure.SoftMotion.FadeIn(view);
+    }
 
     // ------------------------------------------------------- Nytt nätverk
 

@@ -3,6 +3,13 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.8.0] – 2026-12-19
+
+- **Nytt**: nytt utseende, **Mjuk**: ljus pastellbakgrund, halvgenomskinliga kort med mjuk skugga och rundade hörn, och lila markering för vald sida, valda flikar och huvudknappar. Sidomenyn svävar som en rundad panel, och poängringen och hastighetsmätaren har ljusa spår.
+- **Nytt**: statusrutorna i översikten ligger i pastellrutor: Internet i grönt, offentlig IP i blått, lokal IP i lila och router i rosa. Rutorna lyfter mjukt när du för musen över dem, och sidorna glider in när du byter sida.
+- **Nytt**: under *Inställningar → Utseende* väljer du **Mjuk (ljus)** eller **Mörk**. Programmet startar om när du byter. Mjuk är standard, och det mörka guldtemat är som tidigare.
+- **Förbättrat**: när Windows döljer Wi-Fi-uppgifterna (platstjänster avstängda) visar diagnosen det även när det bara gäller den egna anslutningen.
+
 ## [1.7.2] – 2026-12-12
 
 - **Förbättrat**: nytt guldtema som matchar programikonen, med varm grafitgrå bakgrund. Varningar visas nu i orange så att de syns tydligt.

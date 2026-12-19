@@ -44,17 +44,14 @@ public partial class SpeedView : UserControl
         if (primary is null) return null;
         if (primary.Type == "Wi-Fi")
         {
-            try
+            // Nekar Windows åtkomst är Connection null och signalen okänd.
+            if (WlanService.ReadCurrentConnection().Connection is { } w)
             {
-                if (WlanService.GetCurrentConnection() is { } w)
-                {
-                    double link = w.RxMbps > 0 ? Math.Min(w.TxMbps, w.RxMbps) : w.TxMbps;
-                    return new LinkInfo($"Wi-Fi · {w.Ssid}",
-                        $"{w.Rssi} dBm ({WlanService.RssiText(w.Rssi).ToLowerInvariant()}) · {w.Band} · länk {Format.Mbps(w.TxMbps)} Mbit/s",
-                        link > 0 ? link * 0.65 : null, "Wi-Fi-länken", w); // verklig genomströmning ≈ 60–70 % av länkhastigheten
-                }
+                double link = w.RxMbps > 0 ? Math.Min(w.TxMbps, w.RxMbps) : w.TxMbps;
+                return new LinkInfo($"Wi-Fi · {w.Ssid}",
+                    $"{w.Rssi} dBm ({WlanService.RssiText(w.Rssi).ToLowerInvariant()}) · {w.Band} · länk {Format.Mbps(w.TxMbps)} Mbit/s",
+                    link > 0 ? link * 0.65 : null, "Wi-Fi-länken", w); // verklig genomströmning ≈ 60–70 % av länkhastigheten
             }
-            catch (WifiAccessDeniedException) { /* signal okänd */ }
             return new LinkInfo("Wi-Fi", "Signal och länkhastighet döljs av Windows (platsåtkomst)", null, "Wi-Fi-länken", null);
         }
         return new LinkInfo(primary.Type.StartsWith("Ethernet") ? "Kabel" : primary.Type,

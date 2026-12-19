@@ -284,10 +284,9 @@ public partial class HeatmapView : UserControl
         _liveBusy = true;
         try
         {
-            WifiConnection? w = null;
-            bool denied = false;
-            try { w = await Task.Run(WlanService.GetCurrentConnection); }
-            catch (WifiAccessDeniedException) { denied = true; }
+            var reading = await Task.Run(WlanService.ReadCurrentConnection);
+            WifiConnection? w = reading.Connection;
+            bool denied = reading.AccessDenied;
 
             NoWifiCard.Visibility = w is null ? Visibility.Visible : Visibility.Collapsed;
             AccessButton.Visibility = denied ? Visibility.Visible : Visibility.Collapsed;
@@ -358,17 +357,15 @@ public partial class HeatmapView : UserControl
             // Skanningen av närliggande nät körs samtidigt – den ger signalen per band.
             var scanTask = Task.Run(async () =>
             {
-                try { return await WlanService.ScanAsync(); }
+                try { return (await WlanService.ScanAsync()).Networks; }
                 catch { return (IReadOnlyList<WifiNetwork>)Array.Empty<WifiNetwork>(); }
             });
 
             for (int i = 0; i < MeasureSteps; i++)
             {
-                try
-                {
-                    if (await Task.Run(WlanService.GetCurrentConnection) is { } w) samples.Add(w);
-                }
-                catch (WifiAccessDeniedException) { break; }
+                var reading = await Task.Run(WlanService.ReadCurrentConnection);
+                if (reading.AccessDenied) break;
+                if (reading.Connection is { } w) samples.Add(w);
                 Progress.Value = (i + 1) / (double)MeasureSteps;
                 LiveRssi.Text = samples.Count > 0 ? samples[^1].Rssi.ToString() : "–";
                 await Task.Delay(500);

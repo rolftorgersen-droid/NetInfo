@@ -39,10 +39,9 @@ public partial class SignalWalkView : UserControl
         _liveBusy = true;
         try
         {
-            WifiConnection? w = null;
-            bool denied = false;
-            try { w = await Task.Run(WlanService.GetCurrentConnection); }
-            catch (WifiAccessDeniedException) { denied = true; }
+            var reading = await Task.Run(WlanService.ReadCurrentConnection);
+            WifiConnection? w = reading.Connection;
+            bool denied = reading.AccessDenied;
 
             NoWifiCard.Visibility = w is null ? Visibility.Visible : Visibility.Collapsed;
             AccessButton.Visibility = denied ? Visibility.Visible : Visibility.Collapsed;
@@ -104,11 +103,9 @@ public partial class SignalWalkView : UserControl
 
             for (int i = 0; i < steps; i++)
             {
-                try
-                {
-                    if (await Task.Run(WlanService.GetCurrentConnection) is { } w) samples.Add(w);
-                }
-                catch (WifiAccessDeniedException) { break; }
+                var reading = await Task.Run(WlanService.ReadCurrentConnection);
+                if (reading.AccessDenied) break;
+                if (reading.Connection is { } w) samples.Add(w);
                 Progress.Value = (i + 1) / (double)steps;
                 LiveRssi.Text = samples.Count > 0 ? samples[^1].Rssi.ToString() : "–";
                 await Task.Delay(500);

@@ -42,8 +42,14 @@ public sealed record WifiNetwork(
 
 public sealed record WifiInterface(Guid Id, string Description, bool Connected);
 
-/// <summary>Fel när Windows nekar skanning – oftast för att platstjänster är avstängda (Windows 11 24H2+).</summary>
-public sealed class WifiAccessDeniedException() : Exception("Windows nekar åtkomst till Wi-Fi-skanning.");
+/// <summary>
+/// Den egna Wi-Fi-anslutningen. <see cref="AccessDenied"/> är true när Windows döljer uppgifterna,
+/// oftast för att platstjänster är avstängda (Windows 11 24H2+). Då är <see cref="Connection"/> null.
+/// </summary>
+public readonly record struct WifiReading(WifiConnection? Connection, bool AccessDenied);
+
+/// <summary>Åtkomstpunkter i närheten. <see cref="AccessDenied"/> är true när Windows nekar skanning.</summary>
+public readonly record struct WifiScan(IReadOnlyList<WifiNetwork> Networks, bool AccessDenied);
 
 /// <summary>
 /// Läser Wi-Fi-information via Windows Native Wi-Fi API (wlanapi.dll). Ger signalstyrka i dBm, kanal,
@@ -86,21 +92,23 @@ public static class WlanService
     public static bool IsAnyConnected() => GetInterfaces().Any(i => i.Connected);
 
     /// <summary>
-    /// Aktuell Wi-Fi-anslutning, eller null om datorn inte är ansluten via Wi-Fi.
-    /// Kastar <see cref="WifiAccessDeniedException"/> om Windows nekar åtkomst (platstjänster avstängda).
+    /// Aktuell Wi-Fi-anslutning (null om datorn inte är ansluten via Wi-Fi). Kastar inga undantag:
+    /// nekar Windows åtkomst (platstjänster avstängda) är <see cref="WifiReading.AccessDenied"/> true.
     /// </summary>
-    public static WifiConnection? GetCurrentConnection()
+    public static WifiReading ReadCurrentConnection()
     {
+        var none = new WifiReading(null, false);
+        var denied = new WifiReading(null, true);
         var iface = GetInterfaces().FirstOrDefault(i => i.Connected);
-        if (iface is null) return null;
-        if (!TryOpen(out var h)) return null;
+        if (iface is null) return none;
+        if (!TryOpen(out var h)) return none;
         try
         {
             var guid = iface.Id;
             int rc = WlanQueryInterface(h, ref guid, OPCODE_CURRENT_CONNECTION, IntPtr.Zero, out _, out var p, out _);
             // Windows 11 24H2+: utan platsåtkomst nekas även uppgifterna om den egna anslutningen.
-            if (rc == ERROR_ACCESS_DENIED) throw new WifiAccessDeniedException();
-            if (rc != ERROR_SUCCESS) return null;
+            if (rc == ERROR_ACCESS_DENIED) return denied;
+            if (rc != ERROR_SUCCESS) return none;
             WifiConnection conn;
             try
             {
@@ -109,7 +117,7 @@ public static class WlanService
                 var ssid = ReadSsid(p + a);
                 var bssid = ReadMac(p + a + 40);
                 // Vissa Windows-versioner lämnar namnet tomt i stället för att neka åtkomst.
-                if (ssid.Length == 0 && bssid == "00:00:00:00:00:00") throw new WifiAccessDeniedException();
+                if (ssid.Length == 0 && bssid == "00:00:00:00:00:00") return denied;
                 int phy = Marshal.ReadInt32(p, a + 48);
                 int quality = Marshal.ReadInt32(p, a + 56);
                 double rx = (uint)Marshal.ReadInt32(p, a + 60) / 1000.0;
@@ -134,55 +142,56 @@ public static class WlanService
             }
             finally { WlanFreeMemory(p); }
 
-            // Kanal och frekvens hämtas från BSS-listan för den egna åtkomstpunkten.
-            try
-            {
-                var own = GetBssList(h, guid).FirstOrDefault(b => string.Equals(b.Bssid, conn.Bssid, StringComparison.OrdinalIgnoreCase));
-                if (own is not null)
-                    conn = conn with
-                    {
-                        Channel = own.Channel,
-                        FrequencyMHz = own.FrequencyMHz,
-                        Band = own.Band,
-                        Rssi = conn.RssiIsEstimated ? own.Rssi : conn.Rssi,
-                        RssiIsEstimated = conn.RssiIsEstimated && own.Rssi == 0,
-                    };
-            }
-            catch (WifiAccessDeniedException) { /* kanal okänd utan platsbehörighet */ }
-            return conn;
+            // Kanal och frekvens hämtas från BSS-listan för den egna åtkomstpunkten
+            // (null = nekad utan platsbehörighet – då blir kanalen okänd).
+            var own = GetBssList(h, guid)?.FirstOrDefault(b => string.Equals(b.Bssid, conn.Bssid, StringComparison.OrdinalIgnoreCase));
+            if (own is not null)
+                conn = conn with
+                {
+                    Channel = own.Channel,
+                    FrequencyMHz = own.FrequencyMHz,
+                    Band = own.Band,
+                    Rssi = conn.RssiIsEstimated ? own.Rssi : conn.Rssi,
+                    RssiIsEstimated = conn.RssiIsEstimated && own.Rssi == 0,
+                };
+            return new WifiReading(conn, false);
         }
         finally { WlanCloseHandle(h, IntPtr.Zero); }
     }
 
-    /// <summary>Ber Wi-Fi-kortet att söka efter nät. Tar några sekunder innan resultatet finns.</summary>
-    public static void RequestScan()
+    /// <summary>
+    /// Ber Wi-Fi-kortet att söka efter nät. Tar några sekunder innan resultatet finns.
+    /// Returnerar false om Windows nekar skanning (platstjänster avstängda).
+    /// </summary>
+    public static bool RequestScan()
     {
-        if (!TryOpen(out var h)) return;
+        if (!TryOpen(out var h)) return true;
         try
         {
             foreach (var i in GetInterfaces())
             {
                 var g = i.Id;
                 int rc = WlanScan(h, ref g, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
-                if (rc == ERROR_ACCESS_DENIED) throw new WifiAccessDeniedException();
+                if (rc == ERROR_ACCESS_DENIED) return false;
             }
+            return true;
         }
         finally { WlanCloseHandle(h, IntPtr.Zero); }
     }
 
     /// <summary>Skannar och returnerar alla åtkomstpunkter som syns (en rad per BSSID).</summary>
-    public static async Task<IReadOnlyList<WifiNetwork>> ScanAsync(CancellationToken ct = default)
+    public static async Task<WifiScan> ScanAsync(CancellationToken ct = default)
     {
-        await Task.Run(RequestScan, ct);
+        if (!await Task.Run(RequestScan, ct)) return new WifiScan([], true);
         await Task.Delay(4000, ct); // drivrutinen behöver några sekunder
-        return await Task.Run(GetNetworks, ct);
+        return await Task.Run(ReadNetworks, ct);
     }
 
-    /// <summary>Senast kända åtkomstpunkter (utan ny skanning).</summary>
-    public static IReadOnlyList<WifiNetwork> GetNetworks()
+    /// <summary>Senast kända åtkomstpunkter (utan ny skanning). Kastar inga undantag vid nekad åtkomst.</summary>
+    public static WifiScan ReadNetworks()
     {
         var result = new List<WifiNetwork>();
-        if (!TryOpen(out var h)) return result;
+        if (!TryOpen(out var h)) return new WifiScan(result, false);
         try
         {
             string? connected = null;
@@ -193,23 +202,26 @@ public static class WlanService
                 {
                     try { connected = ReadMac(p + 520 + 40); } finally { WlanFreeMemory(p); }
                 }
-                result.AddRange(GetBssList(h, g));
+                var bss = GetBssList(h, g);
+                if (bss is null) return new WifiScan([], true);
+                result.AddRange(bss);
             }
-            return result
+            return new WifiScan(result
                 .GroupBy(n => n.Bssid)
                 .Select(grp => grp.OrderByDescending(n => n.Rssi).First())
                 .Select(n => n with { IsConnected = string.Equals(n.Bssid, connected, StringComparison.OrdinalIgnoreCase) })
                 .OrderByDescending(n => n.Rssi)
-                .ToList();
+                .ToList(), false);
         }
         finally { WlanCloseHandle(h, IntPtr.Zero); }
     }
 
-    private static List<WifiNetwork> GetBssList(IntPtr h, Guid guid)
+    /// <summary>Åtkomstpunkter som ett Wi-Fi-kort ser. Null om Windows nekar åtkomst.</summary>
+    private static List<WifiNetwork>? GetBssList(IntPtr h, Guid guid)
     {
         var list = new List<WifiNetwork>();
         int rc = WlanGetNetworkBssList(h, ref guid, IntPtr.Zero, 3 /* dot11_BSS_type_any */, false, IntPtr.Zero, out var p);
-        if (rc == ERROR_ACCESS_DENIED) throw new WifiAccessDeniedException();
+        if (rc == ERROR_ACCESS_DENIED) return null;
         if (rc != ERROR_SUCCESS) return list;
         try
         {

@@ -46,19 +46,16 @@ public partial class WifiView : UserControl
         try
         {
             var interfaces = await Task.Run(WlanService.GetInterfaces);
-            WifiConnection? w;
-            try
-            {
-                w = await Task.Run(WlanService.GetCurrentConnection);
-                AccessCard.Visibility = Visibility.Collapsed;
-            }
-            catch (WifiAccessDeniedException)
+            var reading = await Task.Run(WlanService.ReadCurrentConnection);
+            if (reading.AccessDenied)
             {
                 WifiPanel.Visibility = Visibility.Collapsed;
                 NoWifiCard.Visibility = Visibility.Collapsed;
                 AccessCard.Visibility = Visibility.Visible;
                 return;
             }
+            AccessCard.Visibility = Visibility.Collapsed;
+            WifiConnection? w = reading.Connection;
             if (w is null)
             {
                 WifiPanel.Visibility = Visibility.Collapsed;

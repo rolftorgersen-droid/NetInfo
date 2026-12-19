@@ -71,17 +71,20 @@ public partial class NearbyView : UserControl
             // Visa det som redan finns direkt, och uppdatera efter ny skanning.
             if (!_scannedOnce)
             {
-                try { _nets = await Task.Run(WlanService.GetNetworks); Render(); } catch (WifiAccessDeniedException) { }
+                var known = await Task.Run(WlanService.ReadNetworks);
+                if (!known.AccessDenied) { _nets = known.Networks; Render(); }
             }
-            _nets = await WlanService.ScanAsync();
+            var scan = await WlanService.ScanAsync();
+            if (scan.AccessDenied)
+            {
+                LocationHint.Visibility = Visibility.Visible;
+                AutoCheck.IsChecked = false;
+                return;
+            }
+            _nets = scan.Networks;
             LocationHint.Visibility = Visibility.Collapsed;
             _scannedOnce = true;
             Render();
-        }
-        catch (WifiAccessDeniedException)
-        {
-            LocationHint.Visibility = Visibility.Visible;
-            AutoCheck.IsChecked = false;
         }
         finally
         {

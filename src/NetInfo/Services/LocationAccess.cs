@@ -17,8 +17,7 @@ public static class LocationAccess
     /// <summary>Får NetInfo läsa Wi-Fi-uppgifter just nu?</summary>
     public static bool WifiAllowed()
     {
-        try { WlanService.GetNetworks(); return true; }
-        catch (WifiAccessDeniedException) { return false; }
+        return !WlanService.ReadNetworks().AccessDenied;
     }
 
     /// <summary>

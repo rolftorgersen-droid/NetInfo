@@ -81,10 +81,11 @@ public static class DiagnosisService
         if (isWifi)
         {
             progress.Report(("Läser Wi-Fi och skannar närliggande nät…", 0.06));
-            try { wifi = await Task.Run(WlanService.GetCurrentConnection, ct); }
-            catch (WifiAccessDeniedException) { /* hanteras nedan */ }
-            try { networks = await WlanService.ScanAsync(ct); }
-            catch (WifiAccessDeniedException)
+            var reading = await Task.Run(WlanService.ReadCurrentConnection, ct);
+            wifi = reading.Connection;
+            var scan = await WlanService.ScanAsync(ct);
+            networks = scan.Networks;
+            if (reading.AccessDenied || scan.AccessDenied)
             {
                 findings.Add(new(Severity.Info, "Wi-Fi", "Wi-Fi-uppgifterna är blockerade av Windows",
                     "Windows kräver att platstjänster är på för att program ska få se signal, kanal och andra Wi-Fi-nät. Wi-Fi- och kanalanalysen hoppades över. NetInfo använder inte din position.",

@@ -89,8 +89,9 @@ public partial class OverviewView : UserControl
             bool denied = false;
             if (primary?.Type == "Wi-Fi")
             {
-                try { wifi = await Task.Run(WlanService.GetCurrentConnection); }
-                catch (WifiAccessDeniedException) { denied = true; }
+                var reading = await Task.Run(WlanService.ReadCurrentConnection);
+                wifi = reading.Connection;
+                denied = reading.AccessDenied;
             }
             ShowConnection(primary, wifi, denied);
 

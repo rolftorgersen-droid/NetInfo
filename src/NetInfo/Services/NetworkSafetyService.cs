@@ -20,12 +20,9 @@ public sealed record NetworkIdentity(string Key, string Name, bool IsWifi)
 
         if (primary.Type == "Wi-Fi")
         {
-            try
-            {
-                if (WlanService.GetCurrentConnection() is { } w && w.Ssid.Length > 0)
-                    return new NetworkIdentity("wifi:" + w.Ssid, w.Ssid, true);
-            }
-            catch (WifiAccessDeniedException) { /* namn okänt – använd routern */ }
+            // Nekar Windows åtkomst är namnet okänt – då används routern nedan.
+            if (WlanService.ReadCurrentConnection().Connection is { } w && w.Ssid.Length > 0)
+                return new NetworkIdentity("wifi:" + w.Ssid, w.Ssid, true);
         }
 
         if (gw is null) return null;

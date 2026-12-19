@@ -28,7 +28,7 @@
     <SolidColorBrush x:Key="WarnBrush" Color="{StaticResource WarnColor}" />
     <SolidColorBrush x:Key="BadBrush" Color="{StaticResource BadColor}" />
     <SolidColorBrush x:Key="HoverBrush" Color="#99FFFFFF" />
-    <SolidColorBrush x:Key="PillBrush" Color="#15161D" />
+    <SolidColorBrush x:Key="PillBrush" Color="#6D5DE6" />
 
     <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#8B7BF5" Offset="0" />
@@ -101,7 +101,7 @@
                     <Border x:Name="Bd" Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="999" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                            CornerRadius="10" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -143,7 +143,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Bd" Background="Transparent" CornerRadius="999" Padding="14,10">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="10" Padding="14,10">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -317,7 +317,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Bd" Background="Transparent" CornerRadius="999" Padding="16,7" Margin="0,0,4,0">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="16,7" Margin="0,0,4,0">
                         <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -339,7 +339,7 @@
         <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="CornerRadius" Value="12" />
         <Setter Property="Padding" Value="4" />
         <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
@@ -349,7 +349,7 @@
         <Setter Property="Margin" Value="0,0,8,0" />
     </Style>
     <Style x:Key="Pill" TargetType="Border">
-        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="CornerRadius" Value="6" />
         <Setter Property="Padding" Value="7,1" />
         <Setter Property="Background" Value="{StaticResource Surface2Brush}" />
         <Setter Property="VerticalAlignment" Value="Center" />

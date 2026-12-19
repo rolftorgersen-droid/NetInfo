@@ -5,13 +5,24 @@ namespace NetInfo;
 
 public partial class App : Application
 {
+    /// <summary>True när stilen "Mjuk" (ljus) används, annars det mörka temat.</summary>
+    public static bool IsSoftTheme { get; private set; }
+
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Temat måste läggas in innan huvudfönstret skapas, eftersom vyerna använder StaticResource.
+        IsSoftTheme = global::NetInfo.Services.AppSettings.Current.Theme != "dark";
+        var theme = IsSoftTheme ? "Themes/SoftTheme.xaml" : "Themes/Theme.xaml";
+        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/" + theme, UriKind.Absolute) });
+
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandled;
 
         // Titelraden i temats färger (alla fönster).
-        global::NetInfo.Infrastructure.ThemedTitleBar.AnvandForAllaFonster("SidebarBrush", "TextBrush", "AccentBrush", morkt: true);
+        if (IsSoftTheme)
+            global::NetInfo.Infrastructure.ThemedTitleBar.AnvandForAllaFonster("BgBrush", "TextBrush", "BorderBrush", morkt: false);
+        else
+            global::NetInfo.Infrastructure.ThemedTitleBar.AnvandForAllaFonster("SidebarBrush", "TextBrush", "AccentBrush", morkt: true);
     }
 
     private static void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)

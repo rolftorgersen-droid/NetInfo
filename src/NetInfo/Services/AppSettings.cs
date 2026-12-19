@@ -17,6 +17,9 @@ public sealed class AppSettings
     /// <summary>Version som användaren valt att hoppa över.</summary>
     public string SkippedVersion { get; set; } = "";
 
+    /// <summary>Utseende: "soft" = stilen Mjuk (ljus, standard), "dark" = mörkt.</summary>
+    public string Theme { get; set; } = "soft";
+
     /// <summary>Föreslå en snabbkoll när datorn ansluter till ett nät den inte har sett förut.</summary>
     public bool SuggestCheckOnNewNetwork { get; set; } = true;
     /// <summary>Nät som programmet redan har sett (nyckel från <see cref="NetworkIdentity"/>).</summary>

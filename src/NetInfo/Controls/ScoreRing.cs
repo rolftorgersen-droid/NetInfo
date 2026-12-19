@@ -19,7 +19,7 @@ public sealed class ScoreRing : FrameworkElement
     /// <summary>Visar ringen i accentfärg medan en mätning pågår.</summary>
     public bool Active { get => (bool)GetValue(ActiveProperty); set => SetValue(ActiveProperty, value); }
 
-    private static readonly Pen Track = Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0x1B, 0x24, 0x40)), 12));
+    private static readonly Pen Track = Freeze(new Pen(new SolidColorBrush(App.IsSoftTheme ? Color.FromRgb(0xE6, 0xE2, 0xF3) : Color.FromRgb(0x1B, 0x24, 0x40)), 12));
 
     private static Pen Freeze(Pen p) { p.Freeze(); return p; }
 

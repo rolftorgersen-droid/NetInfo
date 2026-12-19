@@ -21,9 +21,10 @@ public sealed class Gauge : FrameworkElement
     public double Value { get => (double)GetValue(ValueProperty); set => SetValue(ValueProperty, value); }
     public Brush Accent { get => (Brush)GetValue(AccentProperty); set => SetValue(AccentProperty, value); }
 
-    private static readonly Brush Track = Frozen(new SolidColorBrush(Color.FromRgb(0x1F, 0x29, 0x47)));
-    private static readonly Brush TickBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x5B, 0x67, 0x8A)));
-    private static readonly Brush LabelBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x8E, 0x99, 0xB8)));
+    // Ljusare spår och skala i stilen Mjuk
+    private static readonly Brush Track = Frozen(new SolidColorBrush(App.IsSoftTheme ? Color.FromRgb(0xE6, 0xE2, 0xF3) : Color.FromRgb(0x1F, 0x29, 0x47)));
+    private static readonly Brush TickBrush = Frozen(new SolidColorBrush(App.IsSoftTheme ? Color.FromRgb(0xB4, 0xB0, 0xC8) : Color.FromRgb(0x5B, 0x67, 0x8A)));
+    private static readonly Brush LabelBrush = Frozen(new SolidColorBrush(App.IsSoftTheme ? Color.FromRgb(0x5D, 0x60, 0x72) : Color.FromRgb(0x8E, 0x99, 0xB8)));
 
     private static Brush Frozen(Brush b) { b.Freeze(); return b; }
 

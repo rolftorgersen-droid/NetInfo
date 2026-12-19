@@ -11,6 +11,36 @@ public partial class SettingsView : UserControl
     {
         InitializeComponent();
         Loaded += (_, _) => Refresh();
+
+        // Det valda utseendet visas som en ifylld knapp
+        var selected = App.IsSoftTheme ? SoftThemeButton : DarkThemeButton;
+        selected.Style = (Style)FindResource("PrimaryButton");
+    }
+
+    private void ThemeSoft_Click(object sender, RoutedEventArgs e) => ChangeTheme("soft");
+    private void ThemeDark_Click(object sender, RoutedEventArgs e) => ChangeTheme("dark");
+
+    /// <summary>Sparar valt tema och startar om programmet, eftersom temat läses in vid start.</summary>
+    private static void ChangeTheme(string theme)
+    {
+        if ((theme == "soft") == App.IsSoftTheme) return;
+        var answer = MessageBox.Show("NetInfo behöver starta om för att byta utseende. Starta om nu?",
+            AppInfo.Name, MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (answer != MessageBoxResult.Yes) return;
+
+        AppSettings.Current.Theme = theme;
+        AppSettings.Current.Save();
+        try
+        {
+            var exe = Environment.ProcessPath;
+            if (!string.IsNullOrEmpty(exe))
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true });
+            Application.Current.Shutdown();
+        }
+        catch
+        {
+            MessageBox.Show("Starta NetInfo igen för att se det nya utseendet.", AppInfo.Name);
+        }
     }
 
     private void Refresh()

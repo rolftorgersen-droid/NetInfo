@@ -385,4 +385,12 @@
         </Setter>
     </Style>
 
+    <!-- ============ Ytor som skiljer sig mellan teman ============ -->
+    <SolidColorBrush x:Key="WindowBackground" Color="{StaticResource BgColor}" />
+    <Style x:Key="SidebarPanel" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource SidebarBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,1,0" />
+    </Style>
+
 </ResourceDictionary>

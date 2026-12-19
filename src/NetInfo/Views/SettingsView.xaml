@@ -4,7 +4,20 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="34,30,34,34" MaxWidth="820" HorizontalAlignment="Left">
             <TextBlock Text="Inställningar" Style="{StaticResource H1}" />
-            <TextBlock Text="Uppdateringar, nya nätverk och sparade mätningar." Style="{StaticResource Muted}" Margin="0,4,0,0" />
+            <TextBlock Text="Utseende, uppdateringar, nya nätverk och sparade mätningar." Style="{StaticResource Muted}" Margin="0,4,0,0" />
+
+            <!-- Utseende -->
+            <TextBlock Text="Utseende" Style="{StaticResource H2}" FontSize="17" Margin="0,26,0,10" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="SoftThemeButton" Content="Mjuk (ljus)" Click="ThemeSoft_Click" />
+                        <Button x:Name="DarkThemeButton" Content="Mörk" Margin="8,0,0,0" Click="ThemeDark_Click" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0"
+                               Text="Mjuk har pastellfärger, glaskort och rundade knappar. Programmet startar om när du byter." />
+                </StackPanel>
+            </Border>
 
             <!-- Uppdateringar -->
             <TextBlock Text="Uppdateringar" Style="{StaticResource H2}" FontSize="17" Margin="0,26,0,10" />

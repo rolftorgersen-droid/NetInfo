@@ -3,6 +3,16 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.9.0] – under arbete
+
+- **Nytt**: **Avbrottslogg** – låt NetInfo bevaka anslutningen i 30 minuter, 2 timmar, till midnatt eller ett dygn. Varje avbrott och varje period med hög svarstid sparas med klockslag, och programmet visar om felet ligger i Wi-Fi, routern eller hos operatören. Rapporten kan kopieras och skickas till operatören. Datorn hålls vaken medan bevakningen pågår.
+- **Nytt**: **Enheter i nätet** minns vad som har setts. Nya enheter sedan förra sökningen markeras med **NY**, och du ser vilka kända enheter som inte svarade.
+- **Nytt**: ge enheter egna namn med pennan i listan, t.ex. "TV:n i vardagsrummet". Namnen delas med NetLens, NatVakt och NetTester.
+- **Nytt**: **Gör så här** – förslagen i diagnosen har fått knappar som tar dig rätt: till routerns sida, bästa kanal, Täckningskartan, avbrottsloggen eller rätt inställning i Windows.
+- **Nytt**: **Vad betyder det?** – små i-knappar vid ord som dBm, kanalbredd, jitter, DNS, DHCP och NAT förklarar ordet när du för musen över dem. Alla förklaringar finns som sökbar ordlista under *Om NetInfo*.
+- **Förbättrat**: sidan Signalvandring är borttagen – **Täckningskartan** gör samma sak och mer. Gamla mätpunkter flyttas automatiskt till en egen karta, "Signalvandring (flyttad)".
+- **Förbättrat**: *Om NetInfo* är kortare: funktionslistan har ersatts av ordlistan.
+
 ## [1.8.0] – 2026-12-19
 
 - **Nytt**: nytt utseende, **Mjuk**: ljus pastellbakgrund, halvgenomskinliga kort med mjuk skugga och rundade hörn, och lila markering för vald sida, valda flikar och huvudknappar. Sidomenyn svävar som en rundad panel, och poängringen och hastighetsmätaren har ljusa spår.

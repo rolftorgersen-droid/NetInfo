@@ -18,6 +18,40 @@ public partial class AboutView : UserControl
         RuntimeText.Text = $"Körs på {AppInfo.Runtime}";
         CopyrightText.Text = AppInfo.Copyright;
         ShowNews();
+        ShowGlossary("");
+    }
+
+    private void GlossarySearch_TextChanged(object sender, TextChangedEventArgs e) => ShowGlossary(GlossarySearch.Text.Trim());
+
+    /// <summary>Ordlistan, grupperad. Med sökord visas bara ord där ordet eller förklaringen innehåller det.</summary>
+    private void ShowGlossary(string filter)
+    {
+        GlossaryList.Children.Clear();
+        var muted = (System.Windows.Media.Brush)FindResource("MutedBrush");
+        var terms = Services.Glossary.All
+            .Where(t => filter.Length == 0
+                        || t.Term.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
+                        || t.Text.Contains(filter, StringComparison.CurrentCultureIgnoreCase))
+            .ToList();
+        foreach (var group in terms.GroupBy(t => t.Group))
+        {
+            var heading = new TextBlock { Text = group.Key.ToUpperInvariant(), Margin = new Thickness(0, GlossaryList.Children.Count == 0 ? 0 : 16, 0, 6) };
+            heading.SetResourceReference(StyleProperty, "Label");
+            GlossaryList.Children.Add(heading);
+            foreach (var t in group)
+            {
+                var tb = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
+                tb.Inlines.Add(new Run(t.Term) { FontWeight = FontWeights.SemiBold });
+                tb.Inlines.Add(new Run(" – " + t.Text) { Foreground = muted });
+                GlossaryList.Children.Add(tb);
+            }
+        }
+        if (terms.Count == 0)
+        {
+            var none = new TextBlock { Text = "Inget ord matchar sökningen." };
+            none.SetResourceReference(StyleProperty, "Muted");
+            GlossaryList.Children.Add(none);
+        }
     }
 
     /// <summary>Visar punkterna för den aktuella versionen ur CHANGELOG.md (inbyggd i programmet).</summary>
@@ -28,7 +62,7 @@ public partial class AboutView : UserControl
             using var s = typeof(AboutView).Assembly.GetManifestResourceStream("CHANGELOG.md");
             if (s is null) return;
             var text = new StreamReader(s).ReadToEnd().Replace("\r", "");
-            var m = Regex.Match(text, $@"(?ms)^## \[{Regex.Escape(AppInfo.Version)}\][^\n]*?(?:–\s*(?<date>\S+))?\s*\n(?<body>.*?)(?=^## \[|\z)");
+            var m = Regex.Match(text, $@"(?ms)^## \[{Regex.Escape(AppInfo.Version)}\][^\n]*?(?:–\s*(?<date>\d{4}-\d\d-\d\d))?\s*\n(?<body>.*?)(?=^## \[|\z)");
             if (!m.Success) return;
 
             NewsHeading.Text = m.Groups["date"].Success

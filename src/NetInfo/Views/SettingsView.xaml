@@ -25,7 +25,7 @@
                 <StackPanel>
                     <CheckBox x:Name="UpdatesBox" Content="Leta efter nya versioner när programmet startar" Click="Updates_Click" />
                     <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0"
-                               Text="Finns en ny version visas en rad överst i fönstret med knappen Installera nu. Installationen tar någon minut och programmet startar sedan igen. Inställningar, historik och signalvandring finns kvar." />
+                               Text="Finns en ny version visas en rad överst i fönstret med knappen Installera nu. Installationen tar någon minut och programmet startar sedan igen. Inställningar, historik och täckningskartor finns kvar." />
                     <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
                         <Button x:Name="CheckNowButton" Content="Sök efter uppdatering nu" Click="CheckNow_Click" />
                         <Button Style="{StaticResource GhostButton}" Content="Öppna nedladdningssidan" Margin="10,0,0,0" Click="DownloadPage_Click" />
@@ -61,12 +61,13 @@
             <TextBlock Text="Sparade mätningar" Style="{StaticResource H2}" FontSize="17" Margin="0,26,0,10" />
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock x:Name="DataText" Style="{StaticResource Muted}" />
-                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                    <TextBlock x:Name="DataText" Style="{StaticResource Muted}" TextWrapping="Wrap" />
+                    <WrapPanel Margin="0,14,0,0">
                         <Button Content="Rensa diagnoshistorik" Click="ClearHistory_Click" />
-                        <Button Content="Rensa signalvandring" Click="ClearWalk_Click" Margin="10,0,0,0" />
+                        <Button Content="Glöm kända enheter" Click="ForgetDevices_Click" Margin="10,0,0,0" />
+                        <Button Content="Rensa avbrottsloggen" Click="ClearOutages_Click" Margin="10,0,0,0" />
                         <Button Style="{StaticResource GhostButton}" Content="Öppna mappen" Margin="10,0,0,0" Click="OpenFolder_Click" />
-                    </StackPanel>
+                    </WrapPanel>
                 </StackPanel>
             </Border>
         </StackPanel>

@@ -192,7 +192,7 @@ public static class Updater
 
     /// <summary>
     /// Startar installationen i tyst läge och avslutar programmet. Installationsprogrammet startar
-    /// NetInfo igen när det är klart. Inställningar, historik och signalvandring finns kvar.
+    /// NetInfo igen när det är klart. Inställningar, historik och täckningskartor finns kvar.
     /// </summary>
     public static void InstallAndExit(string setupFile)
     {

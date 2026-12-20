@@ -1,6 +1,7 @@
 <UserControl x:Class="NetInfo.Views.DevicesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:NetInfo.Controls">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="34,30,34,34">
 
@@ -54,6 +55,18 @@
                 </Border>
             </UniformGrid>
 
+            <!-- Jämförelse med förra sökningen -->
+            <Border x:Name="ChangeCard" Style="{StaticResource Card}" Margin="0,8,0,0" Visibility="Collapsed">
+                <DockPanel>
+                    <TextBlock x:Name="ChangeIcon" DockPanel.Dock="Left" Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18"
+                               Foreground="{StaticResource AccentBrush}" Margin="0,2,12,0" VerticalAlignment="Top" />
+                    <StackPanel>
+                        <TextBlock x:Name="ChangeTitle" Style="{StaticResource H2}" FontSize="15" TextWrapping="Wrap" />
+                        <TextBlock x:Name="ChangeText" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
             <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,8,0,0">
                 <StackPanel>
                     <Grid Margin="0,0,0,6">
@@ -68,8 +81,8 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="TYP" Style="{StaticResource TableHeader}" />
                         <TextBlock Grid.Column="1" Text="NAMN" Style="{StaticResource TableHeader}" />
-                        <TextBlock Grid.Column="2" Text="IP-ADRESS" Style="{StaticResource TableHeader}" />
-                        <TextBlock Grid.Column="3" Text="MAC-ADRESS" Style="{StaticResource TableHeader}" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal"><TextBlock Text="IP-ADRESS" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="IP-adress" /></StackPanel>
+                        <StackPanel Grid.Column="3" Orientation="Horizontal"><TextBlock Text="MAC-ADRESS" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="MAC-adress" /></StackPanel>
                         <TextBlock Grid.Column="4" Text="TILLVERKARE" Style="{StaticResource TableHeader}" />
                         <TextBlock Grid.Column="5" Text="SVAR" Style="{StaticResource TableHeader}" />
                         <TextBlock Grid.Column="6" Text="TJÄNSTER" Style="{StaticResource TableHeader}" />
@@ -94,10 +107,22 @@
                                                        Foreground="{StaticResource AccentBrush}" Width="24" VerticalAlignment="Center" />
                                             <TextBlock Text="{Binding Kind}" TextWrapping="Wrap" Margin="6,0,8,0" VerticalAlignment="Center" />
                                         </StackPanel>
-                                        <StackPanel Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                            <TextBlock Text="{Binding Model}" Style="{StaticResource Muted}" FontSize="11.5" Visibility="{Binding ModelVisibility}" />
-                                        </StackPanel>
+                                        <DockPanel Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Center">
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Padding="6,4" VerticalAlignment="Top"
+                                                    Content="&#xE70F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
+                                                    Tag="{Binding}" Click="Rename_Click" Visibility="{Binding RenameVisibility}"
+                                                    ToolTip="Ge enheten ett eget namn (delas med NetLens, NatVakt och NetTester)" />
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Border Style="{StaticResource Pill}" Background="{StaticResource GoodBrush}" Padding="6,1" Margin="0,0,6,0"
+                                                            VerticalAlignment="Center" Visibility="{Binding NewVisibility}" ToolTip="Fanns inte med vid förra sökningen i det här nätet">
+                                                        <TextBlock Text="NY" FontSize="10" FontWeight="Bold" Foreground="White" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Model}" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Visibility="{Binding ModelVisibility}" />
+                                            </StackPanel>
+                                        </DockPanel>
                                         <TextBlock Grid.Column="2" Style="{StaticResource Mono}" VerticalAlignment="Center">
                                             <Hyperlink NavigateUri="{Binding WebUri}" RequestNavigate="Link_RequestNavigate" Foreground="{StaticResource AccentBrush}"
                                                        IsEnabled="{Binding HasWeb}" ToolTip="Öppna enhetens webbsida">
@@ -117,7 +142,7 @@
             </Border>
 
             <TextBlock Style="{StaticResource Muted}" Margin="2,10,0,0"
-                       Text="Namn hämtas från routern (DNS), Windows-namn (NetBIOS), Bonjour/mDNS och UPnP. Enheter som sover kan saknas. Mobiler med &quot;privat Wi-Fi-adress&quot; visar en slumpad MAC-adress och kan därför inte kopplas till en tillverkare." />
+                       Text="Namn hämtas från routern (DNS), Windows-namn (NetBIOS), Bonjour/mDNS och UPnP. Tryck på pennan för att ge en enhet ett eget namn – namnet syns även i NetLens, NatVakt och NetTester. Enheter som sover kan saknas. Mobiler med &quot;privat Wi-Fi-adress&quot; visar en slumpad MAC-adress och kan därför inte kopplas till en tillverkare." />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

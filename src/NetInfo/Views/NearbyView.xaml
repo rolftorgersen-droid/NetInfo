@@ -43,7 +43,7 @@
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="6">
                     <StackPanel>
-                        <TextBlock Text="DIN KANAL" Style="{StaticResource Label}" />
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="DIN KANAL" Style="{StaticResource Label}" /><ctl:InfoDot Term="Kanal" /></StackPanel>
                         <TextBlock x:Name="OwnText" Text="–" Style="{StaticResource BigValue}" Margin="0,8,0,0" />
                         <TextBlock x:Name="OwnSub" Text="" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                     </StackPanel>
@@ -103,11 +103,11 @@
                         <TextBlock Text="NÄTVERK" Style="{StaticResource TableHeader}" />
                         <TextBlock Grid.Column="1" Text="SIGNAL" Style="{StaticResource TableHeader}" />
                         <TextBlock Grid.Column="2" Text="KANAL" Style="{StaticResource TableHeader}" />
-                        <TextBlock Grid.Column="3" Text="BAND" Style="{StaticResource TableHeader}" />
-                        <TextBlock Grid.Column="4" Text="BREDD" Style="{StaticResource TableHeader}" />
-                        <TextBlock Grid.Column="5" Text="STANDARD" Style="{StaticResource TableHeader}" />
-                        <TextBlock Grid.Column="6" Text="SÄKERHET" Style="{StaticResource TableHeader}" />
-                        <TextBlock Grid.Column="7" Text="BELASTNING" Style="{StaticResource TableHeader}" />
+                        <StackPanel Grid.Column="3" Orientation="Horizontal"><TextBlock Text="BAND" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="Band" /></StackPanel>
+                        <StackPanel Grid.Column="4" Orientation="Horizontal"><TextBlock Text="BREDD" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="Kanalbredd" /></StackPanel>
+                        <StackPanel Grid.Column="5" Orientation="Horizontal"><TextBlock Text="STANDARD" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="Wi-Fi-standard" /></StackPanel>
+                        <StackPanel Grid.Column="6" Orientation="Horizontal"><TextBlock Text="SÄKERHET" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="Kryptering" /></StackPanel>
+                        <StackPanel Grid.Column="7" Orientation="Horizontal"><TextBlock Text="BELASTNING" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="Belastning" /></StackPanel>
                     </Grid>
                     <TextBlock x:Name="EmptyText" Text="Tryck på Skanna." Style="{StaticResource Muted}" Margin="0,8" />
                     <ItemsControl x:Name="List">

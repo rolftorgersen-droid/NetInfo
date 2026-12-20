@@ -38,28 +38,21 @@
             <TextBlock Text="Integritet" Style="{StaticResource H2}" FontSize="17" Margin="0,26,0,12" />
             <Border Style="{StaticResource Card}">
                 <TextBlock Style="{StaticResource Muted}" FontSize="13"
-                           Text="NetInfo läser bara information som din dator redan tar emot: Wi-Fi-nätens namn och signal som sänds öppet, och enheter i ditt eget lokala nät. Inga andras nät ansluts till och ingen trafik avlyssnas. Tillverkare hämtas i första hand från en inbyggd lista; bara okända slås upp online, och då skickas bara de sex första tecknen i MAC-adressen (tillverkarkoden). Hastighetstestet använder Cloudflares öppna mätservrar. Mätningar och historik sparas bara på den här datorn." />
+                           Text="NetInfo läser bara information som din dator redan tar emot: Wi-Fi-nätens namn och signal som sänds öppet, och enheter i ditt eget lokala nät. Inga andras nät ansluts till och ingen trafik avlyssnas. Tillverkare hämtas i första hand från en inbyggd lista; bara okända slås upp online, och då skickas bara de sex första tecknen i MAC-adressen (tillverkarkoden). Hastighetstestet använder Cloudflares öppna mätservrar. Mätningar och historik sparas bara på den här datorn. Egna namn på enheter sparas i %AppData%\RolfIT\enheter.json, som delas med NetLens, NatVakt och NetTester." />
             </Border>
 
-            <TextBlock Text="Funktioner" Style="{StaticResource H2}" FontSize="17" Margin="0,26,0,12" />
-            <Border Style="{StaticResource Card}">
+            <!-- Ordlista: samma förklaringar som i-knapparna i programmet (Services/Glossary.cs) -->
+            <DockPanel x:Name="GlossaryTop" Margin="0,26,0,12">
+                <TextBox x:Name="GlossarySearch" DockPanel.Dock="Right" Width="220" TextChanged="GlossarySearch_TextChanged"
+                         ToolTip="Sök bland orden" />
                 <StackPanel>
-                    <StackPanel.Resources>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Margin" Value="0,4" />
-                            <Setter Property="TextWrapping" Value="Wrap" />
-                            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-                        </Style>
-                    </StackPanel.Resources>
-                    <TextBlock><Run FontWeight="SemiBold" Text="Översikt" /><Run Foreground="{StaticResource MutedBrush}" Text=" – internetstatus, offentlig och lokal IP, router, anslutning och alla nätverkskort." /></TextBlock>
-                    <TextBlock><Run FontWeight="SemiBold" Text="Hastighetstest" /><Run Foreground="{StaticResource MutedBrush}" Text=" – ping, jitter, nedladdning och uppladdning med mätare. Jämförs med vad Wi-Fi-länken eller kabeln klarar och med tidigare mätningar på samma nät." /></TextBlock>
-                    <TextBlock><Run FontWeight="SemiBold" Text="Wi-Fi &amp; signal" /><Run Foreground="{StaticResource MutedBrush}" Text=" – signalstyrka i dBm som uppdateras varje sekund med graf, kanal, band, Wi-Fi-standard, länkhastighet och kryptering." /></TextBlock>
-                    <TextBlock><Run FontWeight="SemiBold" Text="Signalvandring" /><Run Foreground="{StaticResource MutedBrush}" Text=" – mät i varje rum och se var signalen är svag och var en mesh-nod gör mest nytta." /></TextBlock>
-                    <TextBlock><Run FontWeight="SemiBold" Text="Enheter i nätet" /><Run Foreground="{StaticResource MutedBrush}" Text=" – hittar datorer, mobiler, skrivare, TV-apparater m.m. i ditt eget nät med namn, MAC, tillverkare, modell och typ." /></TextBlock>
-                    <TextBlock><Run FontWeight="SemiBold" Text="Diagnos &amp; förslag" /><Run Foreground="{StaticResource MutedBrush}" Text=" – mäter kedjan dator → router → operatör → internet, pekar ut flaskhalsen, kollar säkerheten och ger konkreta förbättringsförslag. Historik per nät och rapport som webbsida/PDF. Föreslår en snabbkoll när du ansluter till ett nytt nät." /></TextBlock>
-                    <TextBlock><Run FontWeight="SemiBold" Text="Närliggande nät" /><Run Foreground="{StaticResource MutedBrush}" Text=" – alla Wi-Fi-nät som hörs, kanaldiagram, kanalbeläggning och förslag på bästa kanal för 2,4 och 5 GHz." /></TextBlock>
-                    <TextBlock><Run FontWeight="SemiBold" Text="Nätverksverktyg" /><Run Foreground="{StaticResource MutedBrush}" Text=" – ping med graf, traceroute, DNS-jämförelse, portkontroll, Wake-on-LAN och subnätsräknare." /></TextBlock>
+                    <TextBlock Text="Ordlista – vad betyder det?" Style="{StaticResource H2}" FontSize="17" />
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Samma förklaringar visas när du för musen över i-knapparna i programmet." />
                 </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Card}">
+                <StackPanel x:Name="GlossaryList" />
             </Border>
         </StackPanel>
     </ScrollViewer>

@@ -31,21 +31,21 @@
                 </Border>
                 <Border Style="{StaticResource TileBlue}" Margin="6">
                     <StackPanel>
-                        <TextBlock Text="OFFENTLIG IP" Style="{StaticResource Label}" />
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="OFFENTLIG IP" Style="{StaticResource Label}" /><ctl:InfoDot Term="Offentlig IP" /></StackPanel>
                         <TextBlock x:Name="PublicIpText" Text="–" Style="{StaticResource H2}" FontSize="20" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" />
                         <TextBlock x:Name="IspText" Text="" Style="{StaticResource Muted}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource TileLavender}" Margin="6">
                     <StackPanel>
-                        <TextBlock Text="LOKAL IP" Style="{StaticResource Label}" />
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="LOKAL IP" Style="{StaticResource Label}" /><ctl:InfoDot Term="Lokal IP" /></StackPanel>
                         <TextBlock x:Name="LocalIpText" Text="–" Style="{StaticResource H2}" FontSize="20" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" />
                         <TextBlock x:Name="LocalSub" Text="" Style="{StaticResource Muted}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource TilePink}" Margin="6">
                     <StackPanel>
-                        <TextBlock Text="ROUTER" Style="{StaticResource Label}" />
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="ROUTER" Style="{StaticResource Label}" /><ctl:InfoDot Term="Router" /></StackPanel>
                         <TextBlock x:Name="GatewayText" Text="–" Style="{StaticResource H2}" FontSize="20" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" />
                         <TextBlock x:Name="GatewaySub" Text="" Style="{StaticResource Muted}" Margin="0,6,0,0" />
                         <TextBlock x:Name="RouterModel" Text="" Style="{StaticResource Muted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Visibility="Collapsed" />
@@ -138,17 +138,17 @@
                                     <TextBlock Grid.Row="0" Grid.Column="2" Text="Länkhastighet" Foreground="{StaticResource MutedBrush}" FontFamily="{StaticResource UiFont}" />
                                     <TextBlock Grid.Row="0" Grid.Column="3" Text="{Binding Speed}" />
 
-                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Gateway" Foreground="{StaticResource MutedBrush}" FontFamily="{StaticResource UiFont}" />
+                                    <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="Gateway" Foreground="{StaticResource MutedBrush}" FontFamily="{StaticResource UiFont}" /><ctl:InfoDot Term="Router" /></StackPanel>
                                     <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Gateway}" />
-                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="MAC-adress" Foreground="{StaticResource MutedBrush}" FontFamily="{StaticResource UiFont}" />
+                                    <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal"><TextBlock Text="MAC-adress" Foreground="{StaticResource MutedBrush}" FontFamily="{StaticResource UiFont}" /><ctl:InfoDot Term="MAC-adress" /></StackPanel>
                                     <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding Mac}" />
 
-                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="DNS" Foreground="{StaticResource MutedBrush}" FontFamily="{StaticResource UiFont}" />
+                                    <StackPanel Grid.Row="2" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="DNS" Foreground="{StaticResource MutedBrush}" FontFamily="{StaticResource UiFont}" /><ctl:InfoDot Term="DNS" /></StackPanel>
                                     <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Dns}" />
-                                    <TextBlock Grid.Row="2" Grid.Column="2" Text="DHCP" Foreground="{StaticResource MutedBrush}" FontFamily="{StaticResource UiFont}" />
+                                    <StackPanel Grid.Row="2" Grid.Column="2" Orientation="Horizontal"><TextBlock Text="DHCP" Foreground="{StaticResource MutedBrush}" FontFamily="{StaticResource UiFont}" /><ctl:InfoDot Term="DHCP" /></StackPanel>
                                     <TextBlock Grid.Row="2" Grid.Column="3" Text="{Binding Dhcp}" />
 
-                                    <TextBlock Grid.Row="3" Grid.Column="0" Text="IPv6" Foreground="{StaticResource MutedBrush}" FontFamily="{StaticResource UiFont}" />
+                                    <StackPanel Grid.Row="3" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="IPv6" Foreground="{StaticResource MutedBrush}" FontFamily="{StaticResource UiFont}" /><ctl:InfoDot Term="IPv6" /></StackPanel>
                                     <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding IPv6}" />
                                 </Grid>
                             </StackPanel>

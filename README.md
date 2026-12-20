@@ -15,13 +15,14 @@ När du ansluter till ett nätverk kan NetInfo köra en diagnos som pekar ut fla
 | **Översikt** | Internetstatus, offentlig IP och operatör, lokal IP, router (modell och länk till inställningarna), anslutning och nätverkskort |
 | **Hastighetstest** | Ping, jitter, nedladdning och uppladdning med mätare – jämförs med länkens kapacitet och tidigare mätningar |
 | **Wi-Fi & signal** | Signal i dBm (live, varje sekund) med graf, kanal, band, Wi-Fi-standard, länkhastighet, säkerhet |
-| **Signalvandring** | Mät i varje rum – se var signalen är svag och var en mesh-nod gör mest nytta |
 | **Täckningskarta** | Planritning med värmekarta: markera routern, mät på olika ställen och se täckningen per band och hastigheten mot NAS:en, med förslag på routerplacering, mesh-nod och kanal samt före/efter-jämförelse. Kan öppnas och kompletteras med mobilen på rolfit.se/tackning |
-| **Enheter i nätet** | Alla enheter i det egna nätet: namn, IP, MAC, tillverkare, modell, svarstid och typ |
-| **Diagnos & förslag** | Mäter dator → länk → router → operatör → internet, hittar flaskhalsen, betyg 0–100, råd, historik och rapport (HTML/PDF) |
+| **Enheter i nätet** | Alla enheter i det egna nätet: namn, IP, MAC, tillverkare, modell, svarstid och typ. Nya enheter sedan förra sökningen markeras med NY, och egna namn delas med NetLens, NatVakt och NetTester via `%AppData%\RolfIT\enheter.json` |
+| **Diagnos & förslag** | Mäter dator → länk → router → operatör → internet, hittar flaskhalsen, betyg 0–100, råd med knappar som tar dig rätt (Gör så här), historik och rapport (HTML/PDF) |
 | **Närliggande nät** | Alla Wi-Fi-nät som hörs, kanaldiagram och förslag på bästa kanal (2,4 / 5 / 6 GHz) |
 | **Nätverksverktyg** | Ping, traceroute, DNS-jämförelse, portkontroll, Wake-on-LAN, subnätsräknare |
+| **Avbrottslogg** | Bevakar anslutningen en kväll eller ett dygn, loggar avbrott och hög svarstid med klockslag och visar om felet ligger i Wi-Fi, routern eller hos operatören |
 | **Inställningar** | Uppdateringar, förslag vid nya nätverk, tillverkaruppslag, sparade mätningar |
+| **Om NetInfo** | Version, nyheter och en sökbar ordlista. Samma förklaringar visas vid i-knapparna i programmet |
 
 ### Vad diagnosen kontrollerar
 - Wi-Fi-signal, band (2,4 vs 5 GHz), kanalträngsel och kanalbredd

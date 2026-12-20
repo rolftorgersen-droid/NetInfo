@@ -54,7 +54,7 @@ public partial class SettingsView : UserControl
             ? "De flesta tillverkare finns i programmets inbyggda lista. Bara okända slås upp på api.macvendors.com – och då skickas bara de sex första tecknen i MAC-adressen (tillverkarkoden)."
             : "Tillverkare slås upp på api.macvendors.com. Bara de sex första tecknen i MAC-adressen (tillverkarkoden) skickas.";
         int nets = HistoryStore.All.Select(e => e.NetworkKey).Distinct().Count();
-        DataText.Text = $"{HistoryStore.All.Count} diagnoser på {nets} nät och {SignalWalkStore.Items.Count} mätpunkter i signalvandringen. Allt sparas bara på den här datorn.";
+        DataText.Text = $"{HistoryStore.All.Count} diagnoser på {nets} nät, {SeenDevices.Count} kända enheter och {OutageMonitor.History.Count} bevakningar i avbrottsloggen. Allt sparas bara på den här datorn.";
     }
 
     private void Updates_Click(object sender, RoutedEventArgs e)
@@ -100,11 +100,18 @@ public partial class SettingsView : UserControl
         Refresh();
     }
 
-    private void ClearWalk_Click(object sender, RoutedEventArgs e)
+    private void ForgetDevices_Click(object sender, RoutedEventArgs e)
     {
-        if (MessageBox.Show("Ta bort alla mätpunkter i signalvandringen?", AppInfo.Name, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        SignalWalkStore.Items.Clear();
-        SignalWalkStore.Save();
+        if (MessageBox.Show("Glömma alla enheter som NetInfo har sett? Nästa sökning blir då en första sökning, utan markeringen NY.\n\nEgna namn på enheter finns kvar.",
+                AppInfo.Name, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        SeenDevices.Clear();
+        Refresh();
+    }
+
+    private void ClearOutages_Click(object sender, RoutedEventArgs e)
+    {
+        if (MessageBox.Show("Ta bort alla tidigare bevakningar i avbrottsloggen?", AppInfo.Name, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        OutageMonitor.ClearHistory();
         Refresh();
     }
 

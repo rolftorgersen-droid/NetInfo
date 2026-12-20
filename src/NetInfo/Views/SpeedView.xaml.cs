@@ -187,7 +187,7 @@ public partial class SpeedView : UserControl
             }
             else if (link.Wifi is { Rssi: < -67 } w)
             {
-                parts.Add($"Wi-Fi-signalen är svag ({w.Rssi} dBm). Med bättre signal kan hastigheten bli högre – se Signalvandring för var den är bäst.");
+                parts.Add($"Wi-Fi-signalen är svag ({w.Rssi} dBm). Med bättre signal kan hastigheten bli högre – se Täckningskartan för var den är bäst.");
             }
             else
             {

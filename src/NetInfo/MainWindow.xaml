@@ -66,9 +66,6 @@
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Tag="Wifi" Checked="Nav_Checked">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE701;" /><TextBlock Text="Wi-Fi &amp; signal" /></StackPanel>
                     </RadioButton>
-                    <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Tag="Walk" Checked="Nav_Checked">
-                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE707;" /><TextBlock Text="Signalvandring" /></StackPanel>
-                    </RadioButton>
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Tag="Heatmap" Checked="Nav_Checked">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE81E;" /><TextBlock Text="Täckningskarta" /></StackPanel>
                     </RadioButton>
@@ -91,6 +88,9 @@
                     <TextBlock Text="VERKTYG" Style="{StaticResource Label}" Margin="12,22,0,8" />
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Tag="Tools" Checked="Nav_Checked">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE90F;" /><TextBlock Text="Nätverksverktyg" /></StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Tag="Outages" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE916;" /><TextBlock Text="Avbrottslogg" /></StackPanel>
                     </RadioButton>
 
                     <TextBlock Text="ÖVRIGT" Style="{StaticResource Label}" Margin="12,22,0,8" />

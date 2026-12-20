@@ -10,7 +10,8 @@ namespace NetInfo.Views;
 
 public partial class DiagnosisView : UserControl
 {
-    public sealed record FindingRow(string Icon, Brush Brush, string Area, string Title, string Detail, string? Advice, Visibility AdviceVisibility);
+    public sealed record FindingRow(string Icon, Brush Brush, string Area, string Title, string Detail, string? Advice, Visibility AdviceVisibility,
+        IReadOnlyList<FindingAction> Actions, Visibility ActionsVisibility);
     public sealed record HistoryRow(string When, string Kind, string Score, Brush ScoreBrush, string Speed, string Router, string Internet, string Loss, string Signal);
 
     private CancellationTokenSource? _cts;
@@ -32,6 +33,11 @@ public partial class DiagnosisView : UserControl
 
     /// <summary>Om en diagnos pågår just nu.</summary>
     public bool IsRunning => _cts is not null;
+
+    private void Action_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: FindingAction a }) FindingActions.Run(a);
+    }
 
     private void SpeedCheck_Click(object sender, RoutedEventArgs e)
     {
@@ -115,7 +121,8 @@ public partial class DiagnosisView : UserControl
         var rows = r.Findings.Select(f => new FindingRow(
             f.Severity switch { Severity.Good => "", Severity.Info => "", Severity.Warning => "", _ => "" },
             SeverityBrush(f.Severity), f.Area, f.Title, f.Detail, f.Advice,
-            f.Advice is null ? Visibility.Collapsed : Visibility.Visible)).ToList();
+            f.Advice is null ? Visibility.Collapsed : Visibility.Visible,
+            FindingActions.For(f), FindingActions.For(f).Count > 0 ? Visibility.Visible : Visibility.Collapsed)).ToList();
         Findings.ItemsSource = rows;
         NoFindings.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         int problems = r.Findings.Count(f => f.Severity == Severity.Problem), warnings = r.Findings.Count(f => f.Severity == Severity.Warning);

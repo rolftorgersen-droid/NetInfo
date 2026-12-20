@@ -51,9 +51,9 @@
                     <StackPanel Margin="0,0,0,10"><TextBlock Text="SNITT" Style="{StaticResource Label}" /><TextBlock x:Name="PAvg" Text="–" FontSize="19" FontWeight="SemiBold" /></StackPanel>
                     <StackPanel><TextBlock Text="MIN" Style="{StaticResource Label}" /><TextBlock x:Name="PMin" Text="–" FontSize="19" FontWeight="SemiBold" /></StackPanel>
                     <StackPanel><TextBlock Text="MAX" Style="{StaticResource Label}" /><TextBlock x:Name="PMax" Text="–" FontSize="19" FontWeight="SemiBold" /></StackPanel>
-                    <StackPanel><TextBlock Text="JITTER" Style="{StaticResource Label}" /><TextBlock x:Name="PJit" Text="–" FontSize="19" FontWeight="SemiBold" /></StackPanel>
+                    <StackPanel><StackPanel Orientation="Horizontal"><TextBlock Text="JITTER" Style="{StaticResource Label}" /><ctl:InfoDot Term="Jitter" /></StackPanel><TextBlock x:Name="PJit" Text="–" FontSize="19" FontWeight="SemiBold" /></StackPanel>
                     <StackPanel><TextBlock Text="SKICKADE" Style="{StaticResource Label}" /><TextBlock x:Name="PSent" Text="–" FontSize="19" FontWeight="SemiBold" /></StackPanel>
-                    <StackPanel><TextBlock Text="FÖRLUST" Style="{StaticResource Label}" /><TextBlock x:Name="PLoss" Text="–" FontSize="19" FontWeight="SemiBold" /></StackPanel>
+                    <StackPanel><StackPanel Orientation="Horizontal"><TextBlock Text="FÖRLUST" Style="{StaticResource Label}" /><ctl:InfoDot Term="Paketförlust" /></StackPanel><TextBlock x:Name="PLoss" Text="–" FontSize="19" FontWeight="SemiBold" /></StackPanel>
                 </UniformGrid>
             </Grid>
         </Border>

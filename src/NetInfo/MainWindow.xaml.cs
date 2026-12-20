@@ -38,7 +38,11 @@ public partial class MainWindow : Window
             StartUpdateChecks();
             StartNetworkWatch();
         };
-        Closed += (_, _) => NetworkChange.NetworkAddressChanged -= OnNetworkChanged;
+        Closed += (_, _) =>
+        {
+            NetworkChange.NetworkAddressChanged -= OnNetworkChanged;
+            OutageMonitor.Stop(); // sparar en pågående avbrottslogg
+        };
         Navigate("Overview");
     }
 
@@ -68,13 +72,13 @@ public partial class MainWindow : Window
                 "Overview" => new OverviewView(),
                 "Speed" => new SpeedView(),
                 "Wifi" => new WifiView(),
-                "Walk" => new SignalWalkView(),
                 "Heatmap" => new HeatmapView(),
                 "Nearby" => new NearbyView(),
                 "Devices" => new DevicesView(),
                 "Diagnosis" => new DiagnosisView(),
                 "Router" => new RouterView(),
                 "Tools" => new ToolsView(),
+                "Outages" => new OutageView(),
                 "Settings" => new SettingsView(),
                 "About" => new AboutView(),
                 _ => throw new ArgumentOutOfRangeException(nameof(key)),
@@ -221,7 +225,7 @@ public partial class MainWindow : Window
     {
         if (_update is not { } info || _installing) return;
         var msg = $"NetInfo {info.Version} laddas ner och installeras. Programmet stängs en kort stund och startar sedan igen.\n\n" +
-                  "Inställningar, historik och signalvandring finns kvar.\n\nVill du fortsätta?";
+                  "Inställningar, historik och täckningskartor finns kvar.\n\nVill du fortsätta?";
         if (MessageBox.Show(this, msg, AppInfo.Name, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
         _installing = true;

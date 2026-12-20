@@ -77,6 +77,23 @@ public sealed class HeatProject
     public double? BaselineRouterY { get; set; }
 }
 
+/// <summary>En mätpunkt från den gamla sidan Signalvandring (läses bara vid flytten till en täckningskarta).</summary>
+public sealed record WalkPoint
+{
+    public DateTime When { get; init; }
+    public string Place { get; init; } = "";
+    public string Ssid { get; init; } = "";
+    public int AvgRssi { get; init; }
+    public int MinRssi { get; init; }
+    public int MaxRssi { get; init; }
+    public double LinkMbps { get; init; }
+    public string Band { get; init; } = "";
+    public int Channel { get; init; }
+    public string Bssid { get; init; } = "";
+    public double? RouterMs { get; init; }
+    public double RouterLoss { get; init; }
+}
+
 /// <summary>Täckningskartorna, sparas i %LocalAppData%\NetInfo\tackningskarta\.</summary>
 public static class HeatmapStore
 {
@@ -93,7 +110,62 @@ public static class HeatmapStore
     private static string FilePath => Path.Combine(Folder, "kartor.json");
     private static List<HeatProject>? _items;
 
-    public static List<HeatProject> Items => _items ??= Load();
+    public static List<HeatProject> Items => _items ??= LoadAndMigrate();
+
+    private static List<HeatProject> LoadAndMigrate()
+    {
+        var items = Load();
+        if (MigrateSignalWalk(items)) { _items = items; Save(); }
+        return items;
+    }
+
+    /// <summary>
+    /// Sidan Signalvandring finns inte längre (Täckningskartan gör samma sak och mer). Gamla mätpunkter
+    /// flyttas en gång till en egen karta med tom ruta, där rummen ställs upp i ett rutnät. Filen döps om
+    /// så att flytten inte görs igen.
+    /// </summary>
+    private static bool MigrateSignalWalk(List<HeatProject> items)
+    {
+        var old = Path.Combine(AppInfo.DataFolder, "signalvandring.json");
+        if (!File.Exists(old)) return false;
+        try
+        {
+            var points = JsonSerializer.Deserialize<List<WalkPoint>>(File.ReadAllText(old)) ?? [];
+            File.Move(old, old + ".flyttad", overwrite: true);
+            if (points.Count == 0) return false;
+
+            var project = new HeatProject { Name = "Signalvandring (flyttad)", Created = points.Min(p => p.When) };
+            int cols = (int)Math.Ceiling(Math.Sqrt(points.Count));
+            int rows = (int)Math.Ceiling(points.Count / (double)cols);
+            for (int i = 0; i < points.Count; i++)
+            {
+                var w = points[i];
+                project.Points.Add(new HeatPoint
+                {
+                    X = (i % cols + 0.5) / cols,
+                    Y = (i / cols + 0.5) / rows,
+                    Name = w.Place,
+                    When = w.When,
+                    Ssid = w.Ssid,
+                    Bssid = w.Bssid,
+                    Band = w.Band,
+                    Channel = w.Channel,
+                    AvgRssi = w.AvgRssi,
+                    MinRssi = w.MinRssi,
+                    MaxRssi = w.MaxRssi,
+                    LinkMbps = w.LinkMbps,
+                    RouterMs = w.RouterMs,
+                    RouterLoss = w.RouterLoss,
+                });
+            }
+            items.Add(project);
+            return true;
+        }
+        catch
+        {
+            return false; // inte kritiskt – den gamla filen ligger kvar
+        }
+    }
 
     public static void Save()
     {

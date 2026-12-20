@@ -3,7 +3,7 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
-## [1.9.0] – under arbete
+## [1.9.0] – 2026-12-20
 
 - **Nytt**: **Avbrottslogg** – låt NetInfo bevaka anslutningen i 30 minuter, 2 timmar, till midnatt eller ett dygn. Varje avbrott och varje period med hög svarstid sparas med klockslag, och programmet visar om felet ligger i Wi-Fi, routern eller hos operatören. Rapporten kan kopieras och skickas till operatören. Datorn hålls vaken medan bevakningen pågår.
 - **Nytt**: **Enheter i nätet** minns vad som har setts. Nya enheter sedan förra sökningen markeras med **NY**, och du ser vilka kända enheter som inte svarade.

@@ -108,7 +108,7 @@ public partial class OutageView : UserControl
             EventList.ItemsSource = null;
             EmptyText.Visibility = Visibility.Visible;
             Chart.SetData([], [], DateTime.Now, DateTime.Now.AddMinutes(30));
-            CopyButton.IsEnabled = false;
+            CopyButton.IsEnabled = SaveButton.IsEnabled = false;
         }
         else
         {
@@ -136,7 +136,7 @@ public partial class OutageView : UserControl
 
             var to = live && OutageMonitor.StopAt is { } st ? st : s.End ?? DateTime.Now;
             Chart.SetData(OutageMonitor.MinutesOf(s), events, s.Start, to);
-            CopyButton.IsEnabled = s.Samples > 0;
+            CopyButton.IsEnabled = SaveButton.IsEnabled = s.Samples > 0;
         }
         Chart.InternetBrush = B("AccentBrush");
         Chart.RouterBrush = B("Accent2Brush");
@@ -172,9 +172,40 @@ public partial class OutageView : UserControl
         Refresh();
     }
 
+    private void Save_Click(object sender, RoutedEventArgs e)
+    {
+        if (_shown is not { } s) return;
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Spara avbrottslogg",
+            FileName = $"NetInfo-avbrottslogg {s.Start:yyyy-MM-dd HHmm}",
+            Filter = "Webbsida – kan skrivas ut eller sparas som PDF (*.html)|*.html|Textfil (*.txt)|*.txt",
+            DefaultExt = ".html",
+        };
+        if (dlg.ShowDialog() != true) return;
+        try
+        {
+            bool html = !dlg.FileName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase);
+            File.WriteAllText(dlg.FileName, html ? OutageReportHtml.Build(s) : ReportText(s), new UTF8Encoding(true));
+            if (html && MessageBox.Show("Rapporten är sparad. Vill du öppna den nu?\n\nI webbläsaren väljer du Skriv ut → Spara som PDF för att få en PDF att skicka till operatören.",
+                    AppInfo.Name, MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
+                Infrastructure.Native.Open(dlg.FileName);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Kunde inte spara filen:\n{ex.Message}", AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private void Copy_Click(object sender, RoutedEventArgs e)
     {
         if (_shown is not { } s) return;
+        try { Clipboard.SetText(ReportText(s)); } catch { /* urklipp låst */ }
+    }
+
+    /// <summary>Rapporten som ren text (för urklipp och .txt).</summary>
+    private static string ReportText(OutageSession s)
+    {
         var sb = new StringBuilder();
         sb.AppendLine($"Avbrottslogg från {AppInfo.Name} {AppInfo.DisplayVersion}");
         sb.AppendLine($"Nät: {s.Network} ({(s.IsWifi ? "Wi-Fi" : "kabel")})");
@@ -195,6 +226,6 @@ public partial class OutageView : UserControl
             sb.AppendLine($"{ev.Start:yyyy-MM-dd HH:mm:ss}\t{ev.End:HH:mm:ss}\t{OutageMonitor.Format(ev.Duration)}\t" +
                           $"{(ev.IsOutage ? "Avbrott" : "Långsamt")}\t{OutageMonitor.WhereText(ev.Where, s.IsWifi)}");
         }
-        try { Clipboard.SetText(sb.ToString()); } catch { /* urklipp låst */ }
+        return sb.ToString();
     }
 }

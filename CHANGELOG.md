@@ -3,6 +3,10 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.9.1] – under arbete
+
+- **Förbättrat**: Avbrottsloggen har fått knappen **Spara rapport**. Den sparar en snygg rapport med slutsats, graf och alla händelser som webbsida – i webbläsaren väljer du *Skriv ut → Spara som PDF* och får en PDF att bifoga till operatören. Knappen **Kopiera** finns kvar för att klistra in texten i ett mejl.
+
 ## [1.9.0] – 2026-12-20
 
 - **Nytt**: **Avbrottslogg** – låt NetInfo bevaka anslutningen i 30 minuter, 2 timmar, till midnatt eller ett dygn. Varje avbrott och varje period med hög svarstid sparas med klockslag, och programmet visar om felet ligger i Wi-Fi, routern eller hos operatören. Rapporten kan kopieras och skickas till operatören. Datorn hålls vaken medan bevakningen pågår.

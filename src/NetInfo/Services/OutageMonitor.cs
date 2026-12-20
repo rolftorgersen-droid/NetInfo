@@ -348,7 +348,7 @@ public static class OutageMonitor
                 "Felet låg mellan datorn och routern, trots att datorn sitter med kabel. Prova en annan nätverkskabel och en annan port i routern, och starta om routern.",
             _ =>
                 "Routern svarade, men internet gjorde det inte. Felet ligger alltså utanför ditt hem – hos operatören, i fibern eller i modemet. " +
-                "Kopiera rapporten och skicka den till operatören: klockslagen visar exakt när det hände.",
+                "Spara rapporten (som PDF) och skicka den till operatören: klockslagen visar exakt när det hände.",
         };
         // Fanns det fel på flera ställen? Nämn de andra också.
         var others = events.Where(e => e.Where != byWhere).GroupBy(e => e.Where).ToList();

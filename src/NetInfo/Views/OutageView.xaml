@@ -6,14 +6,16 @@
         <StackPanel Margin="34,30,34,34">
 
             <Grid Margin="0,0,0,18">
-                <StackPanel Margin="0,0,280,0">
+                <StackPanel Margin="0,0,400,0">
                     <TextBlock Text="Avbrottslogg" Style="{StaticResource H1}" />
                     <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap"
                                Text="Hackar internet ibland? Låt NetInfo bevaka anslutningen en kväll eller ett dygn. Varje avbrott och varje period med hög svarstid sparas med klockslag – och programmet visar om felet ligger i Wi-Fi, routern eller hos operatören." />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button x:Name="CopyButton" Content="Kopiera rapport" Click="Copy_Click" Margin="0,0,10,0" IsEnabled="False"
-                            ToolTip="Kopiera en rapport med klockslagen, t.ex. för att skicka till operatören" />
+                    <Button x:Name="SaveButton" Content="Spara rapport" Click="Save_Click" Margin="0,0,10,0" IsEnabled="False"
+                            ToolTip="Spara rapporten som webbsida – i webbläsaren kan den skrivas ut eller sparas som PDF och bifogas till operatören" />
+                    <Button x:Name="CopyButton" Content="Kopiera" Click="Copy_Click" Margin="0,0,10,0" IsEnabled="False"
+                            ToolTip="Kopiera rapporten som text, för att klistra in i ett mejl eller en chatt" />
                     <Button x:Name="StartButton" Content="Starta bevakning" Style="{StaticResource PrimaryButton}" Click="Start_Click" MinWidth="150" />
                 </StackPanel>
             </Grid>

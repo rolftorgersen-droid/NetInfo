@@ -77,3 +77,7 @@ NetInfo läser bara sådant som datorn redan tar emot: namn och signal från Wi-
 Vid tillverkaruppslag skickas bara MAC-adressens första sex tecken (tillverkarkoden) till api.macvendors.com – det kan stängas av.
 Hastighetstestet använder Cloudflares öppna mätservrar (speed.cloudflare.com).
 För att visa din offentliga IP-adress och operatör frågar NetInfo Cloudflare och vid behov ipinfo.io, ipwho.is och api.ipify.org. De tjänsterna ser då din offentliga IP-adress, precis som alla webbplatser du besöker.
+
+## Licens
+
+NetInfo är fritt att använda, ändra och sprida enligt [MIT-licensen](LICENSE). © 2026 Rolf Torgersen.

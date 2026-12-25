@@ -49,7 +49,9 @@ Det installeras för den egna användaren utan administratörsrättigheter, och 
 Från version 1.1.0 uppdaterar NetInfo sig självt (*Installera nu* överst i fönstret).
 
 ## Publicering (automatisk)
-Varje push till `main` med ett nytt versionsnummer i `Directory.Build.props`:
+Bygget i GitHub Actions körs **bara vid släpp**: när en commit på `main` har `[släpp]` i meddelandet. Vanliga ändringar byggs inte utan testas först i Visual Studio.
+
+Höj versionsnumret i `Directory.Build.props` inför släppet. Då gör bygget så här:
 1. bygger programmet och installationsprogrammet (`NetInfo-Setup-x.y.z.exe`) med Inno Setup,
 2. skapar en release på GitHub med ändringarna från `CHANGELOG.md`,
 3. laddar upp installationsfilen, nedladdningssidan och `version.json` till **rolfit.se/program/netinfo/** via FTP.
@@ -65,7 +67,7 @@ Saknas de finns filerna i stället som `rolfit-netinfo.zip` på releasen och kan
 dotnet run --project src/NetInfo
 ```
 
-Varje push till `main` byggs automatiskt i GitHub Actions. Färdig exe finns under **Actions → senaste körningen → Artifacts → NetInfo-win-x64**.
+Färdigt installationsprogram finns på [rolfit.se/program/netinfo](https://rolfit.se/program/netinfo/) och under [Releases](https://github.com/rolftorgersen-droid/NetInfo/releases/latest).
 
 ## Version
 Versionsnumret ändras på ett ställe: `Directory.Build.props`. Se [CHANGELOG.md](CHANGELOG.md).
@@ -74,3 +76,4 @@ Versionsnumret ändras på ett ställe: `Directory.Build.props`. Se [CHANGELOG.m
 NetInfo läser bara sådant som datorn redan tar emot: namn och signal från Wi-Fi-nät som sänds öppet, och enheter i ditt eget lokala nät.
 Vid tillverkaruppslag skickas bara MAC-adressens första sex tecken (tillverkarkoden) till api.macvendors.com – det kan stängas av.
 Hastighetstestet använder Cloudflares öppna mätservrar (speed.cloudflare.com).
+För att visa din offentliga IP-adress och operatör frågar NetInfo Cloudflare och vid behov ipinfo.io, ipwho.is och api.ipify.org. De tjänsterna ser då din offentliga IP-adress, precis som alla webbplatser du besöker.

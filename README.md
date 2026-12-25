@@ -49,7 +49,7 @@ Det installeras för den egna användaren utan administratörsrättigheter, och 
 Från version 1.1.0 uppdaterar NetInfo sig självt (*Installera nu* överst i fönstret).
 
 ## Publicering (automatisk)
-Bygget i GitHub Actions körs **bara vid släpp**: när en commit på `main` har `[släpp]` i meddelandet. Vanliga ändringar byggs inte utan testas först i Visual Studio.
+Bygget i GitHub Actions körs **bara vid släpp**: när en commit på `main` har `[släpp]` i meddelandet. Vanliga ändringar kontrolleras automatiskt (arbetsflödet *Kontroll*) men publiceras inte.
 
 Höj versionsnumret i `Directory.Build.props` inför släppet. Då gör bygget så här:
 1. bygger programmet och installationsprogrammet (`NetInfo-Setup-x.y.z.exe`) med Inno Setup,

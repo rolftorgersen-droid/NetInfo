@@ -36,14 +36,6 @@ public sealed class AppSettings
     /// <summary>Täckningskartan mäter också hastigheten mot mappen ovan vid varje punkt.</summary>
     public bool HeatmapLocalSpeed { get; set; } = true;
 
-    /// <summary>ASUS-routerns adress för VPN Fusion-sidan (tom = gissas från standardgatewayen).</summary>
-    public string AsusAddress { get; set; } = "";
-    public string AsusUser { get; set; } = "";
-    /// <summary>Routerns lösenord krypterat med Windows DPAPI (bara läsbart för samma konto på samma dator).</summary>
-    public string AsusProtectedPassword { get; set; } = "";
-    /// <summary>VPN Fusion-profilen som slås på/av (tom = första).</summary>
-    public string AsusProfile { get; set; } = "";
-
     private static AppSettings Load()
     {
         try

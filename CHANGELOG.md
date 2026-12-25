@@ -3,8 +3,9 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
-## [1.9.2] – 2026-12-25
+## [1.10.0] – 2026-12-25
 
+- **Förbättrat**: sidan *Router* är enklare och fungerar likadant för alla märken: modell, adresser och knappen till routerns webbsida. Styrningen av VPN Fusion på ASUS-routrar är borttagen, så NetInfo behöver inte längre någon inloggning till routern.
 - **Förbättrat**: texten om integritet under *Om NetInfo* berättar nu vilka tjänster som frågas för att visa din offentliga IP-adress och operatör.
 
 ## [1.9.1] – 2026-12-20

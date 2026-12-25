@@ -63,9 +63,7 @@ public static class FindingActions
         }
         if (a.Target == "router")
         {
-            var addr = AppSettings.Current.AsusAddress.Trim();
-            if (addr.Length == 0 && NetworkInfoService.GetDefaultGateway() is { } gw) addr = $"http://{gw}/";
-            if (addr.Length > 0) Infrastructure.Native.Open(addr);
+            if (NetworkInfoService.GetDefaultGateway() is { } gw) Infrastructure.Native.Open($"http://{gw}/");
             return;
         }
         Infrastructure.Native.Open(a.Target);

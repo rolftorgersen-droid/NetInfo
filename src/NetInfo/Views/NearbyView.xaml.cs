@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using NetInfo.Controls;
+using NetInfo.Infrastructure;
 using NetInfo.Services;
 
 namespace NetInfo.Views;

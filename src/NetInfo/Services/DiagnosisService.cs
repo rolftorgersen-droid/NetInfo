@@ -421,7 +421,7 @@ public static class DiagnosisService
         // Åtkomstpunktens egen belastning
         if (ap?.ChannelUtilization is int util && util >= 60)
             f.Add(new(Severity.Warning, "Router", L.T($"Kanalen är upptagen {util} % av tiden", $"The channel is busy {util} % of the time"),
-                L.T($"Routern rapporterar att radiokanalen är upptagen {util} % av tiden{(ap.Stations is int st ? $" med {st} anslutna enheter" : "")}.", $"The router reports that the radio channel is busy {util} % of the time{(ap.Stations is int st ? $" with {st} connected devices" : "")}."),
+                L.T($"Routern rapporterar att radiokanalen är upptagen {util} % av tiden{(ap.Stations is int st ? $" med {st} anslutna enheter" : "")}.", $"The router reports that the radio channel is busy {util} % of the time{(ap.Stations is int count ? $" with {count} connected devices" : "")}."),
                 L.T("Byt kanal, flytta enheter till 5/6 GHz eller koppla in stillastående enheter (TV, dator) med kabel.", "Change channel, move devices to 5/6 GHz or connect stationary devices (TV, computer) by cable.")));
 
         // Säkerhet

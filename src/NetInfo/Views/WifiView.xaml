@@ -1,6 +1,7 @@
 <UserControl x:Class="NetInfo.Views.WifiView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:NetInfo"
              xmlns:ctl="clr-namespace:NetInfo.Controls">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="34,30,34,34">
@@ -8,19 +9,19 @@
             <Grid Margin="0,0,0,22">
                 <StackPanel>
                     <TextBlock Text="Wi-Fi &amp; signal" Style="{StaticResource H1}" />
-                    <TextBlock Text="Signalstyrkan uppdateras varje sekund – gå runt med datorn för att hitta bästa platsen." Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                    <TextBlock Text="{l:T 'Signalstyrkan uppdateras varje sekund – gå runt med datorn för att hitta bästa platsen.', 'The signal strength is updated every second – walk around with the computer to find the best spot.'}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                 </StackPanel>
-                <Button x:Name="PauseButton" Content="Pausa" HorizontalAlignment="Right" VerticalAlignment="Center" Click="Pause_Click" />
+                <Button x:Name="PauseButton" Content="{l:T 'Pausa', 'Pause'}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="Pause_Click" />
             </Grid>
 
             <!-- Windows nekar Wi-Fi-uppgifter -->
             <Border x:Name="AccessCard" Style="{StaticResource Card}" Visibility="Collapsed" BorderBrush="{StaticResource WarnBrush}" Margin="0,0,0,12">
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="Tillåt åtkomst" Style="{StaticResource PrimaryButton}" Click="Location_Click" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    <Button DockPanel.Dock="Right" Content="{l:T 'Tillåt åtkomst', 'Allow access'}" Style="{StaticResource PrimaryButton}" Click="Location_Click" VerticalAlignment="Center" Margin="12,0,0,0" />
                     <StackPanel>
-                        <TextBlock Text="Windows döljer Wi-Fi-uppgifterna" Style="{StaticResource H2}" FontSize="17" Foreground="{StaticResource WarnBrush}" />
+                        <TextBlock Text="{l:T 'Windows döljer Wi-Fi-uppgifterna', 'Windows is hiding the Wi-Fi details'}" Style="{StaticResource H2}" FontSize="17" Foreground="{StaticResource WarnBrush}" />
                         <TextBlock Style="{StaticResource Muted}" FontSize="13" Margin="0,6,0,0"
-                                   Text="Datorn är ansluten via Wi-Fi, men Windows 11 visar signal, nätverksnamn och kanal bara för program som får använda platstjänsten. Tryck på Tillåt åtkomst och svara Ja – eller slå på Plats och &quot;Låt skrivbordsappar komma åt din plats&quot; i Inställningar. NetInfo läser aldrig din position." />
+                                   Text="{l:T 'Datorn är ansluten via Wi-Fi, men Windows 11 visar signal, nätverksnamn och kanal bara för program som får använda platstjänsten. Tryck på Tillåt åtkomst och svara Ja – eller slå på Plats och &quot;Låt skrivbordsappar komma åt din plats&quot; i Inställningar. NetInfo läser aldrig din position.', 'The computer is connected via Wi-Fi, but Windows 11 only shows the signal, network name and channel to programs that are allowed to use location services. Click Allow access and answer Yes – or turn on Location and &quot;Let desktop apps access your location&quot; in Settings. NetInfo never reads your location.'}" />
                     </StackPanel>
                 </DockPanel>
             </Border>
@@ -28,9 +29,9 @@
             <!-- Ingen Wi-Fi -->
             <Border x:Name="NoWifiCard" Style="{StaticResource Card}" Visibility="Collapsed">
                 <StackPanel>
-                    <TextBlock Text="Ingen Wi-Fi-anslutning" Style="{StaticResource H2}" FontSize="17" />
+                    <TextBlock Text="{l:T 'Ingen Wi-Fi-anslutning', 'No Wi-Fi connection'}" Style="{StaticResource H2}" FontSize="17" />
                     <TextBlock x:Name="NoWifiText" Style="{StaticResource Muted}" FontSize="13" Margin="0,6,0,0"
-                               Text="Datorn är inte ansluten till ett trådlöst nätverk just nu. Är du ansluten med kabel visas länkhastigheten under Översikt." />
+                               Text="{l:T 'Datorn är inte ansluten till ett trådlöst nätverk just nu. Är du ansluten med kabel visas länkhastigheten under Översikt.', 'The computer is not connected to a wireless network right now. If you are connected by cable, the link speed is shown under Overview.'}" />
                 </StackPanel>
             </Border>
 
@@ -44,7 +45,7 @@
                     </Grid.ColumnDefinitions>
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
-                            <StackPanel Orientation="Horizontal"><TextBlock Text="SIGNALSTYRKA" Style="{StaticResource Label}" /><ctl:InfoDot Term="dBm" /></StackPanel>
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="{l:T 'SIGNALSTYRKA', 'SIGNAL STRENGTH'}" Style="{StaticResource Label}" /><ctl:InfoDot Term="dBm" /></StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                 <ctl:SignalBars x:Name="Bars" Width="58" Height="46" VerticalAlignment="Bottom" />
                                 <StackPanel Margin="18,0,0,0" VerticalAlignment="Bottom">
@@ -62,11 +63,11 @@
                     <Border Grid.Column="2" Style="{StaticResource Card}">
                         <DockPanel>
                             <Grid DockPanel.Dock="Top">
-                                <TextBlock Text="SIGNAL ÖVER TID (2 MIN)" Style="{StaticResource Label}" />
+                                <TextBlock Text="{l:T 'SIGNAL ÖVER TID (2 MIN)', 'SIGNAL OVER TIME (2 MIN)'}" Style="{StaticResource Label}" />
                                 <TextBlock x:Name="StatsText" Text="" Style="{StaticResource Muted}" HorizontalAlignment="Right" />
                             </Grid>
                             <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                                <TextBlock Text="Högre linje = starkare signal. Under −67 dBm märks det på hastigheten, under −75 dBm blir anslutningen ostabil." Style="{StaticResource Muted}" FontSize="11.5" />
+                                <TextBlock Text="{l:T 'Högre linje = starkare signal. Under −67 dBm märks det på hastigheten, under −75 dBm blir anslutningen ostabil.', 'Higher line = stronger signal. Below −67 dBm it affects the speed, below −75 dBm the connection becomes unstable.'}" Style="{StaticResource Muted}" FontSize="11.5" />
                             </Grid>
                             <ctl:Sparkline x:Name="Graph" Capacity="120" Stroke="{StaticResource AccentBrush}" MinHeight="150" Margin="0,12,0,0" />
                         </DockPanel>
@@ -74,7 +75,7 @@
                 </Grid>
 
                 <!-- Detaljer -->
-                <TextBlock Text="Anslutningens detaljer" Style="{StaticResource H2}" FontSize="17" Margin="0,26,0,12" />
+                <TextBlock Text="{l:T 'Anslutningens detaljer', 'Connection details'}" Style="{StaticResource H2}" FontSize="17" Margin="0,26,0,12" />
                 <Border Style="{StaticResource Card}">
                     <Grid x:Name="DetailsGrid">
                         <Grid.ColumnDefinitions>
@@ -88,40 +89,40 @@
 
                 <Border x:Name="LocationHint" Style="{StaticResource Card}" Margin="0,12,0,0" Visibility="Collapsed" BorderBrush="{StaticResource WarnBrush}">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Tillåt åtkomst" Click="Location_Click" VerticalAlignment="Center" Margin="12,0,0,0" />
+                        <Button DockPanel.Dock="Right" Content="{l:T 'Tillåt åtkomst', 'Allow access'}" Click="Location_Click" VerticalAlignment="Center" Margin="12,0,0,0" />
                         <StackPanel>
-                            <TextBlock Text="Kanal och närliggande nät är dolda" Style="{StaticResource H2}" Foreground="{StaticResource WarnBrush}" />
+                            <TextBlock Text="{l:T 'Kanal och närliggande nät är dolda', 'Channel and nearby networks are hidden'}" Style="{StaticResource H2}" Foreground="{StaticResource WarnBrush}" />
                             <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
-                                       Text="Windows 11 kräver att Platstjänster är på (och att skrivbordsappar får använda platsen) för att program ska få se kanal och andra Wi-Fi-nät. NetInfo använder inte din position." />
+                                       Text="{l:T 'Windows 11 kräver att Platstjänster är på (och att skrivbordsappar får använda platsen) för att program ska få se kanal och andra Wi-Fi-nät. NetInfo använder inte din position.', 'Windows 11 requires location services to be on (and desktop apps to be allowed to use the location) for programs to see the channel and other Wi-Fi networks. NetInfo does not use your location.'}" />
                         </StackPanel>
                     </DockPanel>
                 </Border>
 
                 <!-- Guide -->
-                <TextBlock Text="Så tolkar du signalen" Style="{StaticResource H2}" FontSize="17" Margin="0,26,0,12" />
+                <TextBlock Text="{l:T 'Så tolkar du signalen', 'How to read the signal'}" Style="{StaticResource H2}" FontSize="17" Margin="0,26,0,12" />
                 <UniformGrid Columns="4" Margin="-6,0">
                     <Border Style="{StaticResource Card}" Margin="6">
                         <StackPanel>
-                            <TextBlock Text="−30 till −55 dBm" Foreground="{StaticResource GoodBrush}" FontWeight="SemiBold" />
-                            <TextBlock Text="Utmärkt. Full hastighet." Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                            <TextBlock Text="{l:T '−30 till −55 dBm', '−30 to −55 dBm'}" Foreground="{StaticResource GoodBrush}" FontWeight="SemiBold" />
+                            <TextBlock Text="{l:T 'Utmärkt. Full hastighet.', 'Excellent. Full speed.'}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}" Margin="6">
                         <StackPanel>
-                            <TextBlock Text="−55 till −67 dBm" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" />
-                            <TextBlock Text="Bra. Räcker för video och samtal." Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                            <TextBlock Text="{l:T '−55 till −67 dBm', '−55 to −67 dBm'}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" />
+                            <TextBlock Text="{l:T 'Bra. Räcker för video och samtal.', 'Good. Enough for video and calls.'}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}" Margin="6">
                         <StackPanel>
-                            <TextBlock Text="−67 till −75 dBm" Foreground="{StaticResource WarnBrush}" FontWeight="SemiBold" />
-                            <TextBlock Text="Svag. Lägre fart, omsändningar." Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                            <TextBlock Text="{l:T '−67 till −75 dBm', '−67 to −75 dBm'}" Foreground="{StaticResource WarnBrush}" FontWeight="SemiBold" />
+                            <TextBlock Text="{l:T 'Svag. Lägre fart, omsändningar.', 'Weak. Lower speed, resent data.'}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}" Margin="6">
                         <StackPanel>
-                            <TextBlock Text="Under −75 dBm" Foreground="{StaticResource BadBrush}" FontWeight="SemiBold" />
-                            <TextBlock Text="Mycket svag. Risk för avbrott." Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                            <TextBlock Text="{l:T 'Under −75 dBm', 'Below −75 dBm'}" Foreground="{StaticResource BadBrush}" FontWeight="SemiBold" />
+                            <TextBlock Text="{l:T 'Mycket svag. Risk för avbrott.', 'Very weak. Risk of dropouts.'}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>

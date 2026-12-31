@@ -1,15 +1,16 @@
 <UserControl x:Class="NetInfo.Views.RouterView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:NetInfo"
              xmlns:ctl="clr-namespace:NetInfo.Controls">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="34,30,34,34" MaxWidth="900" HorizontalAlignment="Left">
             <TextBlock Text="Router" Style="{StaticResource H1}" />
             <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap"
-                       Text="Modell och adresser för din router. Fungerar med alla märken." />
+                       Text="{l:T 'Modell och adresser för din router. Fungerar med alla märken.', 'Model and addresses of your router. Works with all brands.'}" />
 
             <!-- ================= Routern (alla märken) ================= -->
-            <TextBlock Text="Din router" Style="{StaticResource H2}" FontSize="17" Margin="0,26,0,10" />
+            <TextBlock Text="{l:T 'Din router', 'Your router'}" Style="{StaticResource H2}" FontSize="17" Margin="0,26,0,10" />
             <Border Style="{StaticResource Card}">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -22,14 +23,14 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock Text="MODELL" Style="{StaticResource Label}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" x:Name="ModelText" Text="Letar …" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0" VerticalAlignment="Center"><TextBlock Text="ADRESS I NÄTET" Style="{StaticResource Label}" /><ctl:InfoDot Term="Lokal IP" /></StackPanel>
+                    <TextBlock Text="{l:T 'MODELL', 'MODEL'}" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" x:Name="ModelText" Text="{l:T 'Letar …', 'Searching …'}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0" VerticalAlignment="Center"><TextBlock Text="{l:T 'ADRESS I NÄTET', 'ADDRESS ON THE NETWORK'}" Style="{StaticResource Label}" /><ctl:InfoDot Term="Lokal IP" /></StackPanel>
                     <TextBlock Grid.Row="1" Grid.Column="1" x:Name="GatewayText" Style="{StaticResource Mono}" Margin="0,10,0,0" />
-                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0" VerticalAlignment="Center"><TextBlock Text="ADRESS MOT INTERNET" Style="{StaticResource Label}" /><ctl:InfoDot Term="Offentlig IP" /></StackPanel>
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0" VerticalAlignment="Center"><TextBlock Text="{l:T 'ADRESS MOT INTERNET', 'INTERNET ADDRESS'}" Style="{StaticResource Label}" /><ctl:InfoDot Term="Offentlig IP" /></StackPanel>
                     <TextBlock Grid.Row="2" Grid.Column="1" x:Name="WanText" Style="{StaticResource Mono}" Margin="0,10,0,0" TextWrapping="Wrap" />
                     <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,16,0,0">
-                        <Button Content="Öppna routerns webbsida" Click="OpenRouter_Click" />
+                        <Button Content="{l:T 'Öppna routerns webbsida', 'Open the router\'s web page'}" Click="OpenRouter_Click" />
                     </StackPanel>
                 </Grid>
             </Border>

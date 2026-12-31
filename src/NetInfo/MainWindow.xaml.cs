@@ -22,7 +22,7 @@ public partial class MainWindow : Window
         Title = $"{AppInfo.Name} {AppInfo.DisplayVersion}";
         VersionBadge.Text = AppInfo.DisplayVersion;
         VersionText.Text = AppInfo.Version;
-        BuildText.Text = $"Byggd {AppInfo.BuildDate:yyyy-MM-dd}";
+        BuildText.Text = L.T($"Byggd {AppInfo.BuildDate:yyyy-MM-dd}", $"Built {AppInfo.BuildDate:yyyy-MM-dd}");
 
         SourceInitialized += (_, _) =>
         {
@@ -145,10 +145,10 @@ public partial class MainWindow : Window
             settings.Save();
             if (!settings.SuggestCheckOnNewNetwork) return;
 
-            string name = id.IsWifi && !id.Name.StartsWith("Wi-Fi via") ? id.Name : $"nätverket ({id.Name})";
+            string name = id.IsWifi && !id.Name.StartsWith("Wi-Fi via") ? id.Name : L.T($"nätverket ({id.Name})", $"the network ({id.Name})");
             NewNetHeading.Text = firstStart
-                ? $"Välkommen! Vill du göra en snabbkoll av {name}?"
-                : $"Ansluten till ett nytt nätverk: {name}";
+                ? L.T($"Välkommen! Vill du göra en snabbkoll av {name}?", $"Welcome! Would you like to run a quick check of {name}?")
+                : L.T($"Ansluten till ett nytt nätverk: {name}", $"Connected to a new network: {name}");
             NewNetBar.Visibility = Visibility.Visible;
         }
         catch
@@ -197,42 +197,42 @@ public partial class MainWindow : Window
     {
         var settings = AppSettings.Current;
         if (!manual && !settings.CheckForUpdates) return "";
-        if (_installing) return "En uppdatering installeras redan.";
+        if (_installing) return L.T("En uppdatering installeras redan.", "An update is already being installed.");
         try
         {
             var info = await Updater.CheckAsync();
-            if (info is null) return $"Du har den senaste versionen ({AppInfo.Version}).";
+            if (info is null) return L.T($"Du har den senaste versionen ({AppInfo.Version}).", $"You have the latest version ({AppInfo.Version}).");
             if (!manual && info.Version == settings.SkippedVersion) return "";
             _update = info;
-            UpdateHeading.Text = $"Ny version av NetInfo: {info.Version}  (du har {AppInfo.Version})";
+            UpdateHeading.Text = L.T($"Ny version av NetInfo: {info.Version}  (du har {AppInfo.Version})", $"New version of NetInfo: {info.Version}  (you have {AppInfo.Version})");
             var firstLine = info.Notes.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .FirstOrDefault(l => !l.StartsWith('#')) ?? "";
             UpdateText.Text = firstLine.Length > 0
                 ? firstLine.TrimStart('-', ' ').Replace("**", "")
-                : "Installeras på någon minut. Inställningar och historik finns kvar.";
+                : L.T("Installeras på någon minut. Inställningar och historik finns kvar.", "Installs in about a minute. Your settings and history are kept.");
             UpdateButtons.IsEnabled = true;
             UpdateProgress.Visibility = Visibility.Collapsed;
             UpdateBar.Visibility = Visibility.Visible;
-            return $"Version {info.Version} finns. Klicka på Installera nu överst i fönstret.";
+            return L.T($"Version {info.Version} finns. Klicka på Installera nu överst i fönstret.", $"Version {info.Version} is available. Click Install now at the top of the window.");
         }
         catch (Exception ex)
         {
-            return "Det gick inte att leta efter uppdateringar just nu.\n" + ex.Message;
+            return L.T("Det gick inte att leta efter uppdateringar just nu.\n", "Could not check for updates right now.\n") + ex.Message;
         }
     }
 
     private async void UpdateInstall_Click(object sender, RoutedEventArgs e)
     {
         if (_update is not { } info || _installing) return;
-        var msg = $"NetInfo {info.Version} laddas ner och installeras. Programmet stängs en kort stund och startar sedan igen.\n\n" +
-                  "Inställningar, historik och täckningskartor finns kvar.\n\nVill du fortsätta?";
+        var msg = L.T($"NetInfo {info.Version} laddas ner och installeras. Programmet stängs en kort stund och startar sedan igen.\n\n", $"NetInfo {info.Version} will be downloaded and installed. The program closes for a short while and then starts again.\n\n") +
+                  L.T("Inställningar, historik och täckningskartor finns kvar.\n\nVill du fortsätta?", "Your settings, history and coverage maps are kept.\n\nDo you want to continue?");
         if (MessageBox.Show(this, msg, AppInfo.Name, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
         _installing = true;
         UpdateButtons.IsEnabled = false;
         UpdateProgress.Value = 0;
         UpdateProgress.Visibility = Visibility.Visible;
-        UpdateText.Text = $"Laddar ner NetInfo {info.Version} …";
+        UpdateText.Text = L.T($"Laddar ner NetInfo {info.Version} …", $"Downloading NetInfo {info.Version} …");
         try
         {
             var file = await Updater.DownloadAsync(info, new Progress<(double Fraction, string Text)>(p =>
@@ -240,7 +240,7 @@ public partial class MainWindow : Window
                 UpdateProgress.Value = p.Fraction;
                 UpdateText.Text = p.Text;
             }), CancellationToken.None);
-            UpdateText.Text = "Installerar … programmet startar igen om en stund.";
+            UpdateText.Text = L.T("Installerar … programmet startar igen om en stund.", "Installing … the program will start again in a moment.");
             Updater.InstallAndExit(file);
         }
         catch (Exception ex)
@@ -248,8 +248,8 @@ public partial class MainWindow : Window
             _installing = false;
             UpdateButtons.IsEnabled = true;
             UpdateProgress.Visibility = Visibility.Collapsed;
-            UpdateText.Text = "Uppdateringen misslyckades.";
-            MessageBox.Show(this, "Uppdateringen kunde inte laddas ner eller installeras.\n\n" + ex.Message, AppInfo.Name,
+            UpdateText.Text = L.T("Uppdateringen misslyckades.", "The update failed.");
+            MessageBox.Show(this, L.T("Uppdateringen kunde inte laddas ner eller installeras.\n\n", "The update could not be downloaded or installed.\n\n") + ex.Message, AppInfo.Name,
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }

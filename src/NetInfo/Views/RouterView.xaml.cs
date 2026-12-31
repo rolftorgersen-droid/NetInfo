@@ -24,11 +24,11 @@ public partial class RouterView : UserControl
     private async Task LoadRouterInfoAsync()
     {
         var gw = NetworkInfoService.GetDefaultGateway();
-        GatewayText.Text = gw ?? "Ingen router hittades";
+        GatewayText.Text = gw ?? L.T("Ingen router hittades", "No router found");
         UpnpDevice? dev = null;
         try { dev = await UpnpService.FindGatewayAsync(gw); } catch { /* UPnP avstängt */ }
 
-        ModelText.Text = dev?.Model is { Length: > 0 } m ? m : dev?.FriendlyName ?? "Okänd (UPnP är avstängt i routern)";
+        ModelText.Text = dev?.Model is { Length: > 0 } m ? m : dev?.FriendlyName ?? L.T("Okänd (UPnP är avstängt i routern)", "Unknown (UPnP is turned off in the router)");
         WanText.Text = "–";
         if (dev is not null)
         {

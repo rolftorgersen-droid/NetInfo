@@ -30,7 +30,7 @@ public static class DnsService
         catch (Exception ex)
         {
             sw.Stop();
-            return new DnsLookupResult(query, sw.Elapsed.TotalMilliseconds, [], ex is SocketException ? "Namnet kunde inte slås upp." : ex.Message);
+            return new DnsLookupResult(query, sw.Elapsed.TotalMilliseconds, [], ex is SocketException ? L.T("Namnet kunde inte slås upp.", "The name could not be looked up.") : ex.Message);
         }
     }
 

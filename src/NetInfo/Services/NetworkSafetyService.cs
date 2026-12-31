@@ -28,7 +28,7 @@ public sealed record NetworkIdentity(string Key, string Name, bool IsWifi)
         if (gw is null) return null;
         var mac = DeviceScanService.MacFor(gw);
         var key = (primary.Type == "Wi-Fi" ? "wifi-gw:" : "lan:") + (mac ?? gw);
-        var name = primary.Type == "Wi-Fi" ? $"Wi-Fi via {gw}" : $"Kabel via {gw}";
+        var name = primary.Type == "Wi-Fi" ? $"Wi-Fi via {gw}" : L.T($"Kabel via {gw}", $"Cable via {gw}");
         return new NetworkIdentity(key, name, primary.Type == "Wi-Fi");
     }
 }
@@ -97,10 +97,10 @@ public static class NetworkSafetyService
 
     public static string CategoryText(NetworkCategory c) => c switch
     {
-        NetworkCategory.Private => "Privat",
-        NetworkCategory.Public => "Offentligt",
-        NetworkCategory.Domain => "Domän (arbetsplats)",
-        _ => "Okänt",
+        NetworkCategory.Private => L.T("Privat", "Private"),
+        NetworkCategory.Public => L.T("Offentligt", "Public"),
+        NetworkCategory.Domain => L.T("Domän (arbetsplats)", "Domain (workplace)"),
+        _ => L.T("Okänt", "Unknown"),
     };
 
     /// <summary>Fynd om nätets säkerhet. <paramref name="wifi"/> är null vid kabel.</summary>
@@ -110,24 +110,24 @@ public static class NetworkSafetyService
         var f = new List<Finding>();
         var portal = await CheckPortalAsync(ct);
         var cat = CurrentCategory(wifi?.Ssid);
-        bool open = wifi is not null && wifi.Auth.StartsWith("Öppet");
+        bool open = wifi is not null && WlanService.IsOpen(wifi.Auth);
 
         if (portal == PortalState.LoginPage)
-            f.Add(new(Severity.Warning, "Säkerhet", "Nätet kräver inloggning (inloggningssida)",
-                "Internet nås först när du har loggat in eller godkänt villkoren på nätets webbsida. Det är vanligt på hotell, caféer och tåg. Mätningar mot internet blir missvisande tills dess.",
-                "Öppna webbläsaren och gå till valfri webbsida – då visas inloggningssidan. Kör sedan diagnosen igen."));
+            f.Add(new(Severity.Warning, L.T("Säkerhet", "Security"), L.T("Nätet kräver inloggning (inloggningssida)", "The network requires sign-in (sign-in page)"),
+                L.T("Internet nås först när du har loggat in eller godkänt villkoren på nätets webbsida. Det är vanligt på hotell, caféer och tåg. Mätningar mot internet blir missvisande tills dess.", "You can only reach the internet once you have signed in or accepted the terms on the network's web page. This is common at hotels, cafés and on trains. Measurements against the internet are misleading until then."),
+                L.T("Öppna webbläsaren och gå till valfri webbsida – då visas inloggningssidan. Kör sedan diagnosen igen.", "Open your browser and go to any website – the sign-in page is then shown. After that, run the diagnosis again.")));
 
         if (cat == NetworkCategory.Private && (open || portal == PortalState.LoginPage || (!knownNetwork && wifi is not null)))
-            f.Add(new(open ? Severity.Problem : Severity.Warning, "Säkerhet", "Främmande nät är satt som Privat",
-                "Windows behandlar nätet som ett betrott hemnät. Då kan andra på samma nät se datorn, och fildelning och skrivardelning kan vara öppna.",
-                "Ändra till Offentligt: Inställningar → Nätverk och internet → Wi-Fi → (nätets namn) → Nätverksprofiltyp → Offentligt."));
+            f.Add(new(open ? Severity.Problem : Severity.Warning, L.T("Säkerhet", "Security"), L.T("Främmande nät är satt som Privat", "An unfamiliar network is set to Private"),
+                L.T("Windows behandlar nätet som ett betrott hemnät. Då kan andra på samma nät se datorn, och fildelning och skrivardelning kan vara öppna.", "Windows treats the network as a trusted home network. Others on the same network can then see the computer, and file and printer sharing may be open."),
+                L.T("Ändra till Offentligt: Inställningar → Nätverk och internet → Wi-Fi → (nätets namn) → Nätverksprofiltyp → Offentligt.", "Change to Public: Settings → Network & internet → Wi-Fi → (the network's name) → Network profile type → Public.")));
         else if (cat == NetworkCategory.Public && knownNetwork && !open)
-            f.Add(new(Severity.Info, "Säkerhet", "Nätet är satt som Offentligt",
-                "Säkrast på främmande nät. På ditt eget hemnät gör det att andra datorer, skrivare och mediaspelare kanske inte hittar den här datorn.",
-                "Är det ditt eget nät och du vill dela filer eller skrivare: välj Privat under nätets inställningar i Windows."));
+            f.Add(new(Severity.Info, L.T("Säkerhet", "Security"), L.T("Nätet är satt som Offentligt", "The network is set to Public"),
+                L.T("Säkrast på främmande nät. På ditt eget hemnät gör det att andra datorer, skrivare och mediaspelare kanske inte hittar den här datorn.", "The safest choice on unfamiliar networks. On your own home network it means that other computers, printers and media players may not find this computer."),
+                L.T("Är det ditt eget nät och du vill dela filer eller skrivare: välj Privat under nätets inställningar i Windows.", "If it is your own network and you want to share files or printers: choose Private in the network's settings in Windows.")));
         else if (cat != NetworkCategory.Unknown)
-            f.Add(new(Severity.Good, "Säkerhet", $"Windows behandlar nätet som {CategoryText(cat)}",
-                cat == NetworkCategory.Public ? "Datorn är dold för andra på nätet." : "Rätt inställning för ett nät du litar på.", null));
+            f.Add(new(Severity.Good, L.T("Säkerhet", "Security"), L.T($"Windows behandlar nätet som {CategoryText(cat)}", $"Windows treats the network as {CategoryText(cat)}"),
+                cat == NetworkCategory.Public ? L.T("Datorn är dold för andra på nätet.", "The computer is hidden from others on the network.") : L.T("Rätt inställning för ett nät du litar på.", "The right setting for a network you trust."), null));
 
         return (f, portal, cat);
     }

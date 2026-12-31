@@ -51,12 +51,12 @@ public partial class ToolsView : UserControl
         Input2.Visibility = _tool == "Ports" ? Visibility.Visible : Visibility.Collapsed;
         (InputLabel.Text, HintText.Text, RunButton.Content) = _tool switch
         {
-            "Ping" => ("VÄRD ELLER IP-ADRESS", "Pingar en gång per sekund tills du trycker Stopp. Prova routern för att se om Wi-Fi är stabilt.", "Starta"),
-            "Trace" => ("VÄRD ELLER IP-ADRESS", "Visar varje router på vägen dit och hur lång tid varje hopp tar.", "Starta"),
-            "Dns" => ("DOMÄNNAMN ELLER IP-ADRESS", "Slår upp namnet och jämför hur snabbt olika DNS-servrar svarar.", "Slå upp"),
-            "Ports" => ("VÄRD (DIN EGEN ENHET) OCH PORTAR", "Kontrollera bara enheter du själv äger eller ansvarar för, t.ex. routern, skrivaren eller en NAS.", "Kontrollera"),
-            "Wol" => ("MAC-ADRESS", "Väcker en dator i nätverket som har Wake-on-LAN påslaget. Format: AA-BB-CC-DD-EE-FF.", "Skicka"),
-            _ => ("IP-ADRESS/PREFIX", "T.ex. 192.168.1.10/24 eller 10.0.0.5 255.255.255.0", "Räkna"),
+            "Ping" => (L.T("VÄRD ELLER IP-ADRESS", "HOST OR IP ADDRESS"), L.T("Pingar en gång per sekund tills du trycker Stopp. Prova routern för att se om Wi-Fi är stabilt.", "Pings once per second until you click Stop. Try the router to see whether the Wi-Fi is stable."), L.T("Starta", "Start")),
+            "Trace" => (L.T("VÄRD ELLER IP-ADRESS", "HOST OR IP ADDRESS"), L.T("Visar varje router på vägen dit och hur lång tid varje hopp tar.", "Shows every router on the way there and how long each hop takes."), L.T("Starta", "Start")),
+            "Dns" => (L.T("DOMÄNNAMN ELLER IP-ADRESS", "DOMAIN NAME OR IP ADDRESS"), L.T("Slår upp namnet och jämför hur snabbt olika DNS-servrar svarar.", "Looks up the name and compares how quickly different DNS servers respond."), L.T("Slå upp", "Look up")),
+            "Ports" => (L.T("VÄRD (DIN EGEN ENHET) OCH PORTAR", "HOST (YOUR OWN DEVICE) AND PORTS"), L.T("Kontrollera bara enheter du själv äger eller ansvarar för, t.ex. routern, skrivaren eller en NAS.", "Only check devices that you own or are responsible for, such as the router, the printer or a NAS."), L.T("Kontrollera", "Check")),
+            "Wol" => (L.T("MAC-ADRESS", "MAC ADDRESS"), L.T("Väcker en dator i nätverket som har Wake-on-LAN påslaget. Format: AA-BB-CC-DD-EE-FF.", "Wakes a computer on the network that has Wake-on-LAN turned on. Format: AA-BB-CC-DD-EE-FF."), L.T("Skicka", "Send")),
+            _ => (L.T("IP-ADRESS/PREFIX", "IP ADDRESS/PREFIX"), L.T("T.ex. 192.168.1.10/24 eller 10.0.0.5 255.255.255.0", "For example 192.168.1.10/24 or 10.0.0.5 255.255.255.0"), L.T("Räkna", "Calculate")),
         };
     }
 
@@ -73,7 +73,7 @@ public partial class ToolsView : UserControl
 
         _cts = new CancellationTokenSource();
         var label = RunButton.Content;
-        RunButton.Content = "Stopp";
+        RunButton.Content = L.T("Stopp", "Stop");
         try
         {
             switch (_tool)
@@ -86,8 +86,8 @@ public partial class ToolsView : UserControl
                 default: Subnet(target); break;
             }
         }
-        catch (OperationCanceledException) { Append("Avbrutet."); }
-        catch (Exception ex) { Append($"Fel: {ex.Message}"); }
+        catch (OperationCanceledException) { Append(L.T("Avbrutet.", "Canceled.")); }
+        catch (Exception ex) { Append(L.T($"Fel: {ex.Message}", $"Error: {ex.Message}")); }
         finally
         {
             _cts?.Dispose();
@@ -112,7 +112,7 @@ public partial class ToolsView : UserControl
             {
                 times.Add(ms);
                 _pingValues.Add(ms);
-                Append($"{DateTime.Now:HH:mm:ss}  svar från {r.Address}: {Format.Ms(ms)}");
+                Append(L.T($"{DateTime.Now:HH:mm:ss}  svar från {r.Address}: {Format.Ms(ms)}", $"{DateTime.Now:HH:mm:ss}  reply from {r.Address}: {Format.Ms(ms)}"));
             }
             else
             {
@@ -138,15 +138,15 @@ public partial class ToolsView : UserControl
 
     private async Task TraceAsync(string host, CancellationToken ct)
     {
-        Output.Text = $"Traceroute till {host} (max 30 hopp)\n\n HOPP   TID 1     TID 2     TID 3     ADRESS\n";
+        Output.Text = L.T($"Traceroute till {host} (max 30 hopp)\n\n HOPP   TID 1     TID 2     TID 3     ADRESS\n", $"Traceroute to {host} (max 30 hops)\n\n HOP    TIME 1    TIME 2    TIME 3    ADDRESS\n");
         var progress = new Progress<TraceHop>(h =>
         {
             string T(double? v) => (v is null ? "*" : Format.Ms(v)).PadRight(10);
-            var addr = h.Address is null ? "Inget svar" : h.HostName is null ? h.Address : $"{h.HostName} [{h.Address}]";
+            var addr = h.Address is null ? L.T("Inget svar", "No response") : h.HostName is null ? h.Address : $"{h.HostName} [{h.Address}]";
             Append($" {h.Hop,3}    {T(h.Times[0])}{T(h.Times[1])}{T(h.Times[2])}{addr}");
         });
         await TracerouteService.TraceAsync(host, 30, progress, ct);
-        Append("\nKlart.");
+        Append(L.T("\nKlart.", "\nDone."));
     }
 
     // ------------------------------------------------------------------ DNS
@@ -155,16 +155,16 @@ public partial class ToolsView : UserControl
     {
         Output.Text = "";
         var r = await DnsService.LookupAsync(query, ct);
-        Append($"Uppslag av {query} via Windows ({Format.Ms(r.Ms)}):");
+        Append(L.T($"Uppslag av {query} via Windows ({Format.Ms(r.Ms)}):", $"Lookup of {query} via Windows ({Format.Ms(r.Ms)}):"));
         if (r.Error is not null) Append($"  {r.Error}");
         foreach (var a in r.Addresses) Append($"  {a}");
 
         if (IPAddress.TryParse(query, out _)) return;
         Append("");
-        Append("Svarstid per DNS-server (bästa av 3):");
+        Append(L.T("Svarstid per DNS-server (bästa av 3):", "Response time per DNS server (best of 3):"));
         var servers = NetworkInfoService.GetDnsServers()
             .Where(s => IPAddress.TryParse(s, out var ip) && ip.AddressFamily == AddressFamily.InterNetwork)
-            .Select(s => ($"Din DNS ({s})", s)).ToList();
+            .Select(s => (L.T($"Din DNS ({s})", $"Your DNS ({s})"), s)).ToList();
         servers.AddRange([("Cloudflare (1.1.1.1)", "1.1.1.1"), ("Google (8.8.8.8)", "8.8.8.8"), ("Quad9 (9.9.9.9)", "9.9.9.9"), ("OpenDNS (208.67.222.222)", "208.67.222.222")]);
         foreach (var (name, ip) in servers)
         {
@@ -183,18 +183,18 @@ public partial class ToolsView : UserControl
     private async Task PortsAsync(string host, string portText, CancellationToken ct)
     {
         var ports = PortScanService.ParsePorts(portText);
-        Output.Text = $"Kontrollerar {ports.Count} portar på {host}…\n\n";
+        Output.Text = L.T($"Kontrollerar {ports.Count} portar på {host}…\n\n", $"Checking {ports.Count} ports on {host}…\n\n");
         var open = new List<PortResult>();
         var progress = new Progress<PortResult>(p =>
         {
             if (p.Open)
             {
                 open.Add(p);
-                Append($"  {p.Port,5}/tcp  ÖPPEN   {p.Service}  ({Format.Ms(p.Ms)})");
+                Append(L.T($"  {p.Port,5}/tcp  ÖPPEN   {p.Service}  ({Format.Ms(p.Ms)})", $"  {p.Port,5}/tcp  OPEN    {p.Service}  ({Format.Ms(p.Ms)})"));
             }
         });
         await PortScanService.ScanAsync(host, ports, 800, progress, ct);
-        Append($"\n{open.Count} öppna av {ports.Count} kontrollerade portar. Övriga är stängda eller filtrerade.");
+        Append(L.T($"\n{open.Count} öppna av {ports.Count} kontrollerade portar. Övriga är stängda eller filtrerade.", $"\n{open.Count} of {ports.Count} checked ports are open. The others are closed or filtered."));
     }
 
     // ------------------------------------------------------------------ Wake-on-LAN
@@ -202,7 +202,7 @@ public partial class ToolsView : UserControl
     private void Wol(string macText)
     {
         var hex = new string(macText.Where(Uri.IsHexDigit).ToArray());
-        if (hex.Length != 12) throw new FormatException("Ange en MAC-adress med 12 hexadecimala tecken, t.ex. AA-BB-CC-DD-EE-FF.");
+        if (hex.Length != 12) throw new FormatException(L.T("Ange en MAC-adress med 12 hexadecimala tecken, t.ex. AA-BB-CC-DD-EE-FF.", "Enter a MAC address with 12 hexadecimal characters, for example AA-BB-CC-DD-EE-FF."));
         var mac = Enumerable.Range(0, 6).Select(i => Convert.ToByte(hex.Substring(i * 2, 2), 16)).ToArray();
         var packet = new byte[102];
         for (int i = 0; i < 6; i++) packet[i] = 0xFF;
@@ -222,8 +222,8 @@ public partial class ToolsView : UserControl
             foreach (var port in new[] { 9, 7 })
                 udp.Send(packet, packet.Length, new IPEndPoint(t, port));
 
-        Output.Text = $"Magiskt paket skickat till {string.Join("-", mac.Select(b => b.ToString("X2")))} ({string.Join(", ", targets)} port 9 och 7).\n\n" +
-                      "Datorn måste ha Wake-on-LAN påslaget i BIOS/UEFI och i nätverkskortets energiinställningar, och vara ansluten med kabel.";
+        Output.Text = L.T($"Magiskt paket skickat till {string.Join("-", mac.Select(b => b.ToString("X2")))} ({string.Join(", ", targets)} port 9 och 7).\n\n", $"Magic packet sent to {string.Join("-", mac.Select(b => b.ToString("X2")))} ({string.Join(", ", targets)} ports 9 and 7).\n\n") +
+                      L.T("Datorn måste ha Wake-on-LAN påslaget i BIOS/UEFI och i nätverkskortets energiinställningar, och vara ansluten med kabel.", "The computer must have Wake-on-LAN turned on in BIOS/UEFI and in the network adapter's power settings, and be connected by cable.");
     }
 
     // ------------------------------------------------------------------ Subnät
@@ -232,7 +232,7 @@ public partial class ToolsView : UserControl
     {
         var parts = text.Split(['/', ' '], StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 0 || !IPAddress.TryParse(parts[0], out var ip) || ip.AddressFamily != AddressFamily.InterNetwork)
-            throw new FormatException("Ange en IPv4-adress, t.ex. 192.168.1.10/24.");
+            throw new FormatException(L.T("Ange en IPv4-adress, t.ex. 192.168.1.10/24.", "Enter an IPv4 address, for example 192.168.1.10/24."));
 
         int prefix = 24;
         if (parts.Length > 1)
@@ -245,7 +245,7 @@ public partial class ToolsView : UserControl
             }
             else prefix = int.Parse(parts[1], CultureInfo.InvariantCulture);
         }
-        if (prefix is < 0 or > 32) throw new FormatException("Prefixet måste vara 0–32.");
+        if (prefix is < 0 or > 32) throw new FormatException(L.T("Prefixet måste vara 0–32.", "The prefix must be 0–32."));
 
         var b = ip.GetAddressBytes();
         uint a = (uint)(b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]);
@@ -255,15 +255,15 @@ public partial class ToolsView : UserControl
         static string S(uint v) => $"{v >> 24}.{(v >> 16) & 255}.{(v >> 8) & 255}.{v & 255}";
 
         var sb = new StringBuilder();
-        sb.AppendLine($"Adress:            {S(a)}");
-        sb.AppendLine($"Nätmask:           {S(mask)}  (/{prefix})");
+        sb.AppendLine(L.T($"Adress:            {S(a)}", $"Address:           {S(a)}"));
+        sb.AppendLine(L.T($"Nätmask:           {S(mask)}  (/{prefix})", $"Netmask:           {S(mask)}  (/{prefix})"));
         sb.AppendLine($"Wildcard:          {S(~mask)}");
-        sb.AppendLine($"Nätverk:           {S(net)}/{prefix}");
+        sb.AppendLine(L.T($"Nätverk:           {S(net)}/{prefix}", $"Network:           {S(net)}/{prefix}"));
         sb.AppendLine($"Broadcast:         {(prefix >= 31 ? "–" : S(bc))}");
-        sb.AppendLine($"Första värd:       {(prefix >= 31 ? S(net) : S(net + 1))}");
-        sb.AppendLine($"Sista värd:        {(prefix >= 31 ? S(bc) : S(bc - 1))}");
-        sb.AppendLine($"Antal värdar:      {hosts.ToString("N0", CultureInfo.GetCultureInfo("sv-SE"))}");
-        sb.AppendLine($"Typ:               {(DiagnosisService.IsPrivate(S(a)) ? "Privat adress (används i lokala nät)" : "Publik adress")}");
+        sb.AppendLine(L.T($"Första värd:       {(prefix >= 31 ? S(net) : S(net + 1))}", $"First host:        {(prefix >= 31 ? S(net) : S(net + 1))}"));
+        sb.AppendLine(L.T($"Sista värd:        {(prefix >= 31 ? S(bc) : S(bc - 1))}", $"Last host:         {(prefix >= 31 ? S(bc) : S(bc - 1))}"));
+        sb.AppendLine(L.T($"Antal värdar:      {hosts.ToString("N0", L.Culture)}", $"Number of hosts:   {hosts.ToString("N0", L.Culture)}"));
+        sb.AppendLine(L.T($"Typ:               {(DiagnosisService.IsPrivate(S(a)) ? "Privat adress (används i lokala nät)" : "Publik adress")}", $"Type:              {(DiagnosisService.IsPrivate(S(a)) ? "Private address (used in local networks)" : "Public address")}"));
         Output.Text = sb.ToString();
     }
 

@@ -77,7 +77,7 @@ public partial class HeatmapView : UserControl
             {
                 Style = (Style)FindResource("Segment"),
                 GroupName = "Map",
-                Content = string.IsNullOrWhiteSpace(p.Name) ? "Karta" : p.Name,
+                Content = string.IsNullOrWhiteSpace(p.Name) ? L.T("Karta", "Map") : p.Name,
                 IsChecked = p == _project,
                 Tag = p,
             };
@@ -95,14 +95,14 @@ public partial class HeatmapView : UserControl
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Välj planritning",
-            Filter = "Bilder|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff|Alla filer|*.*",
+            Title = L.T("Välj planritning", "Choose a floor plan"),
+            Filter = L.T("Bilder|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff|Alla filer|*.*", "Images|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff|All files|*.*"),
         };
         if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
         CreateProject(System.IO.Path.GetFileNameWithoutExtension(dlg.FileName), dlg.FileName);
     }
 
-    private void NewBlank_Click(object sender, RoutedEventArgs e) => CreateProject("Min karta", null);
+    private void NewBlank_Click(object sender, RoutedEventArgs e) => CreateProject(L.T("Min karta", "My map"), null);
 
     private void CreateProject(string name, string? imagePath)
     {
@@ -118,12 +118,12 @@ public partial class HeatmapView : UserControl
         if (_project is null) return;
         var dlg = new OpenFileDialog
         {
-            Title = "Välj ny planritning",
-            Filter = "Bilder|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff|Alla filer|*.*",
+            Title = L.T("Välj ny planritning", "Choose a new floor plan"),
+            Filter = L.T("Bilder|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff|Alla filer|*.*", "Images|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff|All files|*.*"),
         };
         if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
         if (_project.Points.Count > 0 &&
-            MessageBox.Show("Mätpunkterna ligger kvar på samma ställen i förhållande till bilden. Byt planritning?", AppInfo.Name,
+            MessageBox.Show(L.T("Mätpunkterna ligger kvar på samma ställen i förhållande till bilden. Byt planritning?", "The measurement points stay in the same places relative to the image. Change the floor plan?"), AppInfo.Name,
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         if (!TryImport(_project, dlg.FileName)) return;
         HeatmapStore.Save();
@@ -141,7 +141,7 @@ public partial class HeatmapView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Bilden kunde inte läsas in.\n\n{ex.Message}", AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(L.T($"Bilden kunde inte läsas in.\n\n{ex.Message}", $"The image could not be loaded.\n\n{ex.Message}"), AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
     }
@@ -149,7 +149,7 @@ public partial class HeatmapView : UserControl
     private void DeleteMap_Click(object sender, RoutedEventArgs e)
     {
         if (_project is null) return;
-        if (MessageBox.Show($"Ta bort kartan \"{_project.Name}\" och alla dess mätpunkter?", AppInfo.Name,
+        if (MessageBox.Show(L.T($"Ta bort kartan \"{_project.Name}\" och alla dess mätpunkter?", $"Delete the map \"{_project.Name}\" and all its measurement points?"), AppInfo.Name,
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         HeatmapStore.Delete(_project);
         Open(HeatmapStore.Items.OrderByDescending(p => p.Created).FirstOrDefault());
@@ -291,8 +291,8 @@ public partial class HeatmapView : UserControl
             NoWifiCard.Visibility = w is null ? Visibility.Visible : Visibility.Collapsed;
             AccessButton.Visibility = denied ? Visibility.Visible : Visibility.Collapsed;
             NoWifiText.Text = denied
-                ? "Windows döljer Wi-Fi-signalen tills NetInfo får använda platstjänsten. Tryck på Tillåt åtkomst. NetInfo läser aldrig din position."
-                : "Datorn är inte ansluten via Wi-Fi. Täckningskartan mäter Wi-Fi-signalen där du står.";
+                ? L.T("Windows döljer Wi-Fi-signalen tills NetInfo får använda platstjänsten. Tryck på Tillåt åtkomst. NetInfo läser aldrig din position.", "Windows hides the Wi-Fi signal until NetInfo is allowed to use location services. Click Allow access. NetInfo never reads your location.")
+                : L.T("Datorn är inte ansluten via Wi-Fi. Täckningskartan mäter Wi-Fi-signalen där du står.", "The computer is not connected via Wi-Fi. The coverage map measures the Wi-Fi signal where you are standing.");
             _hasWifi = w is not null;
             UpdateMeasureButton();
             if (w is null)
@@ -304,7 +304,7 @@ public partial class HeatmapView : UserControl
             }
             LiveRssi.Text = w.Rssi.ToString();
             LiveBars.Bars = WlanService.RssiBars(w.Rssi);
-            LiveSub.Text = $"{WlanService.RssiText(w.Rssi)} · {w.Ssid} · {w.Band}" + (w.Channel > 0 ? $" · kanal {w.Channel}" : "");
+            LiveSub.Text = $"{WlanService.RssiText(w.Rssi)} · {w.Ssid} · {Format.Band(w.Band)}" + (w.Channel > 0 ? L.T($" · kanal {w.Channel}", $" · channel {w.Channel}") : "");
         }
         finally { _liveBusy = false; }
     }
@@ -336,7 +336,7 @@ public partial class HeatmapView : UserControl
         _measuring = true;
         UpdateMeasureButton();
         ProgressPanel.Visibility = Visibility.Visible;
-        ProgressText.Text = "Mäter i 6 sekunder – stå still med datorn…";
+        ProgressText.Text = L.T("Mäter i 6 sekunder – stå still med datorn…", "Measuring for 6 seconds – keep the computer still…");
         Progress.Value = 0;
         try
         {
@@ -370,13 +370,13 @@ public partial class HeatmapView : UserControl
                 LiveRssi.Text = samples.Count > 0 ? samples[^1].Rssi.ToString() : "–";
                 await Task.Delay(500);
             }
-            ProgressText.Text = "Läser in närliggande nät…";
+            ProgressText.Text = L.T("Läser in närliggande nät…", "Reading nearby networks…");
             await pingTask;
             var networks = await scanTask;
 
             if (samples.Count == 0)
             {
-                MessageBox.Show("Ingen Wi-Fi-signal kunde mätas. Kontrollera att datorn är ansluten via Wi-Fi.", AppInfo.Name,
+                MessageBox.Show(L.T("Ingen Wi-Fi-signal kunde mätas. Kontrollera att datorn är ansluten via Wi-Fi.", "No Wi-Fi signal could be measured. Check that the computer is connected via Wi-Fi."), AppInfo.Name,
                     MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
@@ -389,12 +389,12 @@ public partial class HeatmapView : UserControl
                 Progress.IsIndeterminate = true;
                 try
                 {
-                    speed = await LocalSpeedService.RunAsync(folder, 4, new Progress<string>(t => ProgressText.Text = t + " stå still med datorn."));
+                    speed = await LocalSpeedService.RunAsync(folder, 4, new Progress<string>(t => ProgressText.Text = t + L.T(" stå still med datorn.", " keep the computer still.")));
                     ShowNasStatus(null);
                 }
                 catch (Exception ex)
                 {
-                    ShowNasStatus($"Hastigheten kunde inte mätas: {ex.Message}", bad: true);
+                    ShowNasStatus(L.T($"Hastigheten kunde inte mätas: {ex.Message}", $"The speed could not be measured: {ex.Message}"), bad: true);
                 }
                 finally { Progress.IsIndeterminate = false; }
             }
@@ -461,7 +461,7 @@ public partial class HeatmapView : UserControl
 
     private void NasBrowse_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFolderDialog { Title = "Välj en delad mapp på NAS:en" };
+        var dlg = new OpenFolderDialog { Title = L.T("Välj en delad mapp på NAS:en", "Choose a shared folder on the NAS") };
         if (NasFolder.Text.Trim() is { Length: > 0 } current && Directory.Exists(current)) dlg.InitialDirectory = current;
         if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
         NasFolder.Text = dlg.FolderName;
@@ -475,7 +475,7 @@ public partial class HeatmapView : UserControl
         NasTestButton.IsEnabled = false;
         try
         {
-            ShowNasStatus("Kontrollerar mappen…");
+            ShowNasStatus(L.T("Kontrollerar mappen…", "Checking the folder…"));
             if (await Task.Run(() => LocalSpeedService.Validate(folder)) is { } error)
             {
                 ShowNasStatus(error, bad: true);
@@ -483,15 +483,15 @@ public partial class HeatmapView : UserControl
             }
             var r = await LocalSpeedService.RunAsync(folder, 4, new Progress<string>(t => ShowNasStatus(t)));
             var sb = new StringBuilder($"↓ {Format.Mbps(r.DownMbps)} Mbit/s · ↑ {Format.Mbps(r.UpMbps)} Mbit/s");
-            if (_hasWifi && LiveRssi.Text is { Length: > 1 } rssi) sb.Append($" vid {rssi} dBm");
+            if (_hasWifi && LiveRssi.Text is { Length: > 1 } rssi) sb.Append(L.T($" vid {rssi} dBm", $" at {rssi} dBm"));
             sb.Append('.');
-            if (!r.Uncached) sb.Append(" Nedladdningen kan delvis ha lästs från datorns cache och visa för högt.");
-            if (Math.Max(r.DownMbps, r.UpMbps) is > 0 and < 2) sb.Append(" Mycket lågt – kontrollera att datorn är ansluten till hemnätet.");
+            if (!r.Uncached) sb.Append(L.T(" Nedladdningen kan delvis ha lästs från datorns cache och visa för högt.", " The download may partly have been read from the computer's cache and show too high a value."));
+            if (Math.Max(r.DownMbps, r.UpMbps) is > 0 and < 2) sb.Append(L.T(" Mycket lågt – kontrollera att datorn är ansluten till hemnätet.", " Very low – check that the computer is connected to the home network."));
             ShowNasStatus(sb.ToString());
         }
         catch (Exception ex)
         {
-            ShowNasStatus($"Testet misslyckades: {ex.Message}", bad: true);
+            ShowNasStatus(L.T($"Testet misslyckades: {ex.Message}", $"The test failed: {ex.Message}"), bad: true);
         }
         finally { NasTestButton.IsEnabled = true; }
     }
@@ -531,14 +531,14 @@ public partial class HeatmapView : UserControl
         _project?.Mobile.OrderBy(m => m.When).Select(m => new HeatPoint
         {
             X = m.X, Y = m.Y, When = m.When,
-            Name = (m.Name.Length > 0 ? m.Name : "Mobil") + (m.PingMs is double ms ? $" · {ms:0} ms" : ""),
+            Name = (m.Name.Length > 0 ? m.Name : L.T("Mobil", "Mobile")) + (m.PingMs is double ms ? $" · {ms:0} ms" : ""),
             LocalDownMbps = m.DownMbps, LocalUpMbps = m.UpMbps,
         }).ToList() ?? [];
 
     private static string PointLabel(HeatPoint p, List<HeatPoint> ordered)
     {
         var no = ordered.IndexOf(p) + 1;
-        return p.Name.Length > 0 ? $"{no}. {p.Name}" : $"Punkt {no}";
+        return p.Name.Length > 0 ? $"{no}. {p.Name}" : L.T($"Punkt {no}", $"Point {no}");
     }
 
     private void Render()
@@ -546,7 +546,7 @@ public partial class HeatmapView : UserControl
         Markers.Children.Clear();
         HeatImage.Source = null;
         UpdateMeasureButton();
-        RouterButton.Content = _placingRouter ? "Klicka där routern står…" : _project?.RouterX is null ? "Markera routern" : "Flytta routern";
+        RouterButton.Content = _placingRouter ? L.T("Klicka där routern står…", "Click where the router is…") : _project?.RouterX is null ? L.T("Markera routern", "Mark the router") : L.T("Flytta routern", "Move the router");
         RouterButton.Style = (Style)FindResource(_placingRouter ? "PrimaryButton" : "BaseButton");
         if (_project is null)
         {
@@ -578,8 +578,8 @@ public partial class HeatmapView : UserControl
             if (missing > 0)
             {
                 LayerNote.Text = missing == _project.Points.Count
-                    ? "Ingen punkt har mätts mot NAS:en än. Ange mappen under Hastighet i hemnätet och mät igen."
-                    : $"{missing} punkter mättes utan hastighetstest och visas inte i det här lagret. Mät om dem för att få med dem.";
+                    ? L.T("Ingen punkt har mätts mot NAS:en än. Ange mappen under Hastighet i hemnätet och mät igen.", "No point has been measured against the NAS yet. Enter the folder under Speed in your home network and measure again.")
+                    : L.T($"{missing} punkter mättes utan hastighetstest och visas inte i det här lagret. Mät om dem för att få med dem.", $"{missing} points were measured without a speed test and are not shown in this layer. Measure them again to include them.");
                 LayerNote.Visibility = Visibility.Visible;
             }
         }
@@ -587,12 +587,12 @@ public partial class HeatmapView : UserControl
         {
             if (!HeatmapMath.LayerHasData(_project, _layer, own))
             {
-                LayerNote.Text = $"{own} har inte hörts på {HeatmapMath.BandOf(_layer)} vid någon mätpunkt.";
+                LayerNote.Text = L.T($"{own} har inte hörts på {Format.Band(HeatmapMath.BandOf(_layer))} vid någon mätpunkt.", $"{own} has not been heard on {Format.Band(HeatmapMath.BandOf(_layer))} at any measurement point.");
                 LayerNote.Visibility = Visibility.Visible;
             }
             else if (_project.Points.Any(q => q.Networks.Count == 0))
             {
-                LayerNote.Text = "Vissa punkter mättes utan skanning av närliggande nät och visas inte i det här lagret.";
+                LayerNote.Text = L.T("Vissa punkter mättes utan skanning av närliggande nät och visas inte i det här lagret.", "Some points were measured without scanning nearby networks and are not shown in this layer.");
                 LayerNote.Visibility = Visibility.Visible;
             }
         }
@@ -626,9 +626,9 @@ public partial class HeatmapView : UserControl
         if (ShowAdviceBox.IsChecked == true)
         {
             if (_placement is { WorthMoving: true } pl)
-                AddAdviceMarker(pl.X * _w, pl.Y * _h, "Ny plats för routern?", s);
+                AddAdviceMarker(pl.X * _w, pl.Y * _h, L.T("Ny plats för routern?", "New router position?"), s);
             if (_mesh is { } mesh && (_placement is not { WorthMoving: true } || _placement.GoodAfter < _placement.Total))
-                AddAdviceMarker(mesh.X * _w, mesh.Y * _h, "Mesh-nod här?", s);
+                AddAdviceMarker(mesh.X * _w, mesh.Y * _h, L.T("Mesh-nod här?", "Mesh node here?"), s);
         }
 
         // Vald plats för nästa mätning
@@ -648,12 +648,12 @@ public partial class HeatmapView : UserControl
         }
 
         HintText.Text = _placingRouter
-            ? "Klicka på kartan där routern står."
+            ? L.T("Klicka på kartan där routern står.", "Click on the map where the router is.")
             : _pending is not null
-                ? "Ställ dig på den markerade platsen och tryck Mät här."
+                ? L.T("Ställ dig på den markerade platsen och tryck Mät här.", "Go to the marked spot and click Measure here.")
                 : _selected is not null
-                    ? "Punkten är vald. Klicka på en tom plats på kartan för en ny mätning."
-                    : "Klicka på kartan där du står med datorn.";
+                    ? L.T("Punkten är vald. Klicka på en tom plats på kartan för en ny mätning.", "The point is selected. Click an empty spot on the map for a new measurement.")
+                    : L.T("Klicka på kartan där du står med datorn.", "Click on the map where you are with the computer.");
 
         RenderPointCard(ordered, own);
         RenderSummary(values, ordered, goodShare);
@@ -691,7 +691,7 @@ public partial class HeatmapView : UserControl
         Canvas.SetLeft(ring, x - d / 2);
         Canvas.SetTop(ring, y - d / 2);
         Markers.Children.Add(ring);
-        AddLabel($"före {g.AvgRssi}", x, y + d / 2 + 2 * s, s, bold: false);
+        AddLabel(L.T($"före {g.AvgRssi}", $"before {g.AvgRssi}"), x, y + d / 2 + 2 * s, s, bold: false);
     }
 
     private void AddAdviceMarker(double x, double y, string text, double s)
@@ -714,30 +714,30 @@ public partial class HeatmapView : UserControl
     {
         var has = _project?.Baseline is { Count: > 0 };
         ClearBaselineButton.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
-        MovedButton.Content = has ? "Börja om jämförelsen…" : "Jag har ändrat något…";
+        MovedButton.Content = has ? L.T("Börja om jämförelsen…", "Restart the comparison…") : L.T("Jag har ändrat något…", "I have changed something…");
         if (_project is null || !has || HeatmapAdvisor.Compare(_project, _w / _h) is not { } c)
         {
             CompareCard.Visibility = Visibility.Collapsed;
             return;
         }
         CompareCard.Visibility = Visibility.Visible;
-        CompareTitle.Text = $"Före och efter – jämfört med mätningen {_project.BaselineDate:d MMMM HH:mm}";
+        CompareTitle.Text = L.T($"Före och efter – jämfört med mätningen {_project.BaselineDate:d MMMM HH:mm}", $"Before and after – compared with the measurement from {_project.BaselineDate:d MMMM HH:mm}");
         if (c.Matched == 0)
         {
-            CompareText.Text = $"Mät om på de {c.BaselineCount} streckade platserna på kartan (klicka på en ring och tryck Mät här), så jämförs resultatet här.";
+            CompareText.Text = L.T($"Mät om på de {c.BaselineCount} streckade platserna på kartan (klicka på en ring och tryck Mät här), så jämförs resultatet här.", $"Measure again at the {c.BaselineCount} dashed spots on the map (click a ring and then Measure here), and the result is compared here.");
             return;
         }
         var sb = new StringBuilder();
-        sb.Append($"{c.Matched} av {c.BaselineCount} platser är ommätta. ");
-        sb.Append($"Signalen är i snitt {(c.AvgDelta >= 0 ? "+" : "−")}{Math.Abs(c.AvgDelta):0} dBm {(c.AvgDelta >= 0 ? "starkare" : "svagare")}");
-        sb.Append($" – bättre på {c.Better}, sämre på {c.Worse}, ungefär lika på {c.Matched - c.Better - c.Worse}. ");
-        sb.Append($"Bra signal: {c.GoodBefore} → {c.GoodAfter} av {c.Matched}. ");
+        sb.Append(L.T($"{c.Matched} av {c.BaselineCount} platser är ommätta. ", $"{c.Matched} of {c.BaselineCount} spots have been measured again. "));
+        sb.Append(L.T($"Signalen är i snitt {(c.AvgDelta >= 0 ? "+" : "−")}{Math.Abs(c.AvgDelta):0} dBm {(c.AvgDelta >= 0 ? "starkare" : "svagare")}", $"The signal is on average {(c.AvgDelta >= 0 ? "+" : "−")}{Math.Abs(c.AvgDelta):0} dBm {(c.AvgDelta >= 0 ? "stronger" : "weaker")}"));
+        sb.Append(L.T($" – bättre på {c.Better}, sämre på {c.Worse}, ungefär lika på {c.Matched - c.Better - c.Worse}. ", $" – better at {c.Better}, worse at {c.Worse}, about the same at {c.Matched - c.Better - c.Worse}. "));
+        sb.Append(L.T($"Bra signal: {c.GoodBefore} → {c.GoodAfter} av {c.Matched}. ", $"Good signal: {c.GoodBefore} → {c.GoodAfter} of {c.Matched}. "));
         if (c.SpeedBefore is double sb0 && c.SpeedAfter is double sa)
-            sb.Append($"Hastighet i hemnätet i snitt {Format.Mbps(sb0)} → {Format.Mbps(sa)} Mbit/s. ");
-        sb.Append(c.AvgDelta >= 3 || c.GoodAfter > c.GoodBefore ? "Ändringen gav en förbättring."
-            : c.AvgDelta <= -3 || c.GoodAfter < c.GoodBefore ? "Det blev sämre – överväg att gå tillbaka."
-            : "Ingen tydlig skillnad.");
-        if (c.Matched < c.BaselineCount) sb.Append(" Mät de återstående platserna för en säkrare jämförelse.");
+            sb.Append(L.T($"Hastighet i hemnätet i snitt {Format.Mbps(sb0)} → {Format.Mbps(sa)} Mbit/s. ", $"Average speed in the home network {Format.Mbps(sb0)} → {Format.Mbps(sa)} Mbit/s. "));
+        sb.Append(c.AvgDelta >= 3 || c.GoodAfter > c.GoodBefore ? L.T("Ändringen gav en förbättring.", "The change was an improvement.")
+            : c.AvgDelta <= -3 || c.GoodAfter < c.GoodBefore ? L.T("Det blev sämre – överväg att gå tillbaka.", "It got worse – consider changing it back.")
+            : L.T("Ingen tydlig skillnad.", "No clear difference."));
+        if (c.Matched < c.BaselineCount) sb.Append(L.T(" Mät de återstående platserna för en säkrare jämförelse.", " Measure the remaining spots for a more reliable comparison."));
         CompareText.Text = sb.ToString();
     }
 
@@ -753,44 +753,44 @@ public partial class HeatmapView : UserControl
 
         // Routerplacering
         if (_project.RouterX is null)
-            AddAdvice("\uE701", "Routerplacering", "Markera var routern står, så kan NetInfo räkna fram en bättre placering.", "MutedBrush");
+            AddAdvice("\uE701", L.T("Routerplacering", "Router position"), L.T("Markera var routern står, så kan NetInfo räkna fram en bättre placering.", "Mark where the router is, and NetInfo can calculate a better position."), "MutedBrush");
         else if (_placement is null)
-            AddAdvice("\uE701", "Routerplacering", "Mät på minst fyra ställen (både nära och långt från routern) för ett förslag på placering.", "MutedBrush");
+            AddAdvice("\uE701", L.T("Routerplacering", "Router position"), L.T("Mät på minst fyra ställen (både nära och långt från routern) för ett förslag på placering.", "Measure in at least four places (both near and far from the router) to get a suggested position."), "MutedBrush");
         else if (_placement.WorthMoving)
-            AddAdvice("\uE701", "Flytta routern?",
-                $"Om routern flyttas till den streckade ringen på kartan beräknas {_placement.GoodAfter} av {_placement.Total} platser få bra signal (nu {_placement.GoodNow}), " +
-                $"och den svagaste går från {_placement.WorstNow:0} till ungefär {_placement.WorstAfter:0} dBm. " +
-                "Ställ den gärna högt och fritt – inte i ett skåp, bakom tv:n eller nära golvet.", "AccentBrush");
+            AddAdvice("\uE701", L.T("Flytta routern?", "Move the router?"),
+                L.T($"Om routern flyttas till den streckade ringen på kartan beräknas {_placement.GoodAfter} av {_placement.Total} platser få bra signal (nu {_placement.GoodNow}), ", $"If the router is moved to the dashed ring on the map, an estimated {_placement.GoodAfter} of {_placement.Total} spots will get a good signal (now {_placement.GoodNow}), ") +
+                L.T($"och den svagaste går från {_placement.WorstNow:0} till ungefär {_placement.WorstAfter:0} dBm. ", $"and the weakest one goes from {_placement.WorstNow:0} to about {_placement.WorstAfter:0} dBm. ") +
+                L.T("Ställ den gärna högt och fritt – inte i ett skåp, bakom tv:n eller nära golvet.", "Preferably place it high up and in the open – not in a cupboard, behind the TV or near the floor."), "AccentBrush");
         else
-            AddAdvice("\uE701", "Routerplacering",
+            AddAdvice("\uE701", L.T("Routerplacering", "Router position"),
                 _placement.GoodNow == _placement.Total
-                    ? "Routern står bra – alla platser som den täcker har bra signal."
-                    : "En flytt av routern inom det mätta området ger ingen tydlig förbättring. De svaga platserna ligger för långt bort eller bakom för mycket – där är en mesh-nod bättre.",
+                    ? L.T("Routern står bra – alla platser som den täcker har bra signal.", "The router is well placed – all spots it covers have a good signal.")
+                    : L.T("En flytt av routern inom det mätta området ger ingen tydlig förbättring. De svaga platserna ligger för långt bort eller bakom för mycket – där är en mesh-nod bättre.", "Moving the router within the measured area gives no clear improvement. The weak spots are too far away or behind too many obstacles – a mesh node is better there."),
                 "GoodBrush");
 
         // Mesh-nod
         if (_mesh is { } mesh && (_placement is not { WorthMoving: true } || _placement.GoodAfter < _placement.Total))
-            AddAdvice("\uE839", "Mesh-nod eller accesspunkt",
-                $"{mesh.WeakCount} {(mesh.WeakCount == 1 ? "plats har" : "platser har")} svag signal. Ställ en mesh-nod vid ringen nära {PointLabel(mesh.Near, ordered)} " +
-                $"({mesh.Near.AvgRssi} dBm) – där är signalen fortfarande bra, så noden får en stabil förbindelse till routern och räcker längre ut. " +
-                "Har routern en nätverksport ledig fungerar en kabel till noden allra bäst.", "WarnBrush");
+            AddAdvice("\uE839", L.T("Mesh-nod eller accesspunkt", "Mesh node or access point"),
+                L.T($"{mesh.WeakCount} {(mesh.WeakCount == 1 ? "plats har" : "platser har")} svag signal. Ställ en mesh-nod vid ringen nära {PointLabel(mesh.Near, ordered)} ", $"{mesh.WeakCount} {(mesh.WeakCount == 1 ? "spot has" : "spots have")} a weak signal. Place a mesh node at the ring near {PointLabel(mesh.Near, ordered)} ") +
+                L.T($"({mesh.Near.AvgRssi} dBm) – där är signalen fortfarande bra, så noden får en stabil förbindelse till routern och räcker längre ut. ", $"({mesh.Near.AvgRssi} dBm) – the signal is still good there, so the node gets a stable connection to the router and reaches further. ") +
+                L.T("Har routern en nätverksport ledig fungerar en kabel till noden allra bäst.", "If the router has a free network port, connecting the node by cable works best of all."), "WarnBrush");
 
         // Kanaler
         var channels = HeatmapAdvisor.SuggestChannels(_project, own);
         if (channels.Count == 0 && _project.Points.All(q => q.Networks.Count == 0))
-            AddAdvice("\uE704", "Kanaler", "Mät igen för kanalråd – nyare mätningar skannar också grannarnas nät.", "MutedBrush");
+            AddAdvice("\uE704", L.T("Kanaler", "Channels"), L.T("Mät igen för kanalråd – nyare mätningar skannar också grannarnas nät.", "Measure again to get channel advice – newer measurements also scan your neighbors' networks."), "MutedBrush");
         foreach (var c in channels)
         {
             var a = c.Advice;
             if (c.ShouldChange)
-                AddAdvice("\uE704", $"Byt kanal på {c.Band}",
-                    $"Ditt nät använder kanal {a.CurrentChannel}, som är {ChannelAnalyzer.LoadText(a.CurrentLoad).ToLower()} ({a.CurrentNeighbours} grannät stör). " +
-                    $"Kanal {a.BestLabel} är {ChannelAnalyzer.LoadText(a.BestLoad).ToLower()} i hela hemmet." +
-                    (a.BestIsDfs ? " Det är en DFS-kanal: routern kan behöva byta kanal om den upptäcker radar, och vissa äldre enheter ser den inte." : "") +
-                    " Byt i routerns inställningar för trådlöst nätverk.", "WarnBrush");
+                AddAdvice("\uE704", L.T($"Byt kanal på {Format.Band(c.Band)}", $"Change channel on {Format.Band(c.Band)}"),
+                    L.T($"Ditt nät använder kanal {a.CurrentChannel}, som är {ChannelAnalyzer.LoadText(a.CurrentLoad).ToLower()} ({a.CurrentNeighbours} grannät stör). ", $"Your network uses channel {a.CurrentChannel}, which is {ChannelAnalyzer.LoadText(a.CurrentLoad).ToLower()} ({a.CurrentNeighbours} neighboring networks interfere). ") +
+                    L.T($"Kanal {a.BestLabel} är {ChannelAnalyzer.LoadText(a.BestLoad).ToLower()} i hela hemmet.", $"Channel {a.BestLabel} is {ChannelAnalyzer.LoadText(a.BestLoad).ToLower()} throughout the home.") +
+                    (a.BestIsDfs ? L.T(" Det är en DFS-kanal: routern kan behöva byta kanal om den upptäcker radar, och vissa äldre enheter ser den inte.", " It is a DFS channel: the router may have to change channel if it detects radar, and some older devices cannot see it.") : "") +
+                    L.T(" Byt i routerns inställningar för trådlöst nätverk.", " Change it in the router's wireless settings."), "WarnBrush");
             else
-                AddAdvice("\uE704", $"Kanal på {c.Band}",
-                    $"Kanal {a.CurrentChannel} är bra vald – {ChannelAnalyzer.LoadText(a.CurrentLoad).ToLower()} med {a.CurrentNeighbours} störande grannät. Ingen ändring behövs.", "GoodBrush");
+                AddAdvice("\uE704", L.T($"Kanal på {Format.Band(c.Band)}", $"Channel on {Format.Band(c.Band)}"),
+                    L.T($"Kanal {a.CurrentChannel} är bra vald – {ChannelAnalyzer.LoadText(a.CurrentLoad).ToLower()} med {a.CurrentNeighbours} störande grannät. Ingen ändring behövs.", $"Channel {a.CurrentChannel} is a good choice – {ChannelAnalyzer.LoadText(a.CurrentLoad).ToLower()} with {a.CurrentNeighbours} interfering networks. No change is needed."), "GoodBrush");
         }
 
         AdviceCard.Visibility = AdviceList.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -827,13 +827,13 @@ public partial class HeatmapView : UserControl
         if (_project is null) return;
         if (_project.Points.Count == 0)
         {
-            MessageBox.Show("Mät först på några ställen. Sedan kan du spara mätningen som \"före\" och jämföra efter en ändring.", AppInfo.Name,
+            MessageBox.Show(L.T("Mät först på några ställen. Sedan kan du spara mätningen som \"före\" och jämföra efter en ändring.", "Measure in a few places first. Then you can save the measurement as \"before\" and compare after a change."), AppInfo.Name,
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         if (MessageBox.Show(
-                "Mätpunkterna sparas som \"före\" och kartan töms. Platserna visas som streckade ringar – klicka på en ring och mät igen, så jämförs före och efter.\n\n" +
-                "Har du flyttat routern? Tryck sedan på Flytta routern och markera den nya platsen.\n\nFortsätt?",
+                L.T("Mätpunkterna sparas som \"före\" och kartan töms. Platserna visas som streckade ringar – klicka på en ring och mät igen, så jämförs före och efter.\n\n", "The measurement points are saved as \"before\" and the map is cleared. The spots are shown as dashed rings – click a ring and measure again to compare before and after.\n\n") +
+                L.T("Har du flyttat routern? Tryck sedan på Flytta routern och markera den nya platsen.\n\nFortsätt?", "Have you moved the router? Then click Move the router and mark the new position.\n\nContinue?"),
                 AppInfo.Name, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         _project.Baseline = [.. _project.Points];
         _project.BaselineDate = DateTime.Now;
@@ -849,7 +849,7 @@ public partial class HeatmapView : UserControl
     private void ClearBaseline_Click(object sender, RoutedEventArgs e)
     {
         if (_project?.Baseline is null) return;
-        if (MessageBox.Show("Ta bort \"före\"-mätningen? De nuvarande mätpunkterna ligger kvar.", AppInfo.Name,
+        if (MessageBox.Show(L.T("Ta bort \"före\"-mätningen? De nuvarande mätpunkterna ligger kvar.", "Delete the \"before\" measurement? The current measurement points are kept."), AppInfo.Name,
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         _project.Baseline = null;
         _project.BaselineDate = null;
@@ -899,7 +899,7 @@ public partial class HeatmapView : UserControl
     private string ValueText(double v, bool shortUnit = false)
     {
         if (HeatmapMath.IsSpeed(_layer)) return $"{Format.Mbps(v)}" + (shortUnit ? "" : " Mbit/s");
-        if (v <= HeatmapMath.Unheard) return "hörs ej";
+        if (v <= HeatmapMath.Unheard) return L.T("hörs ej", "not heard");
         return shortUnit ? $"{v:0}" : $"{v:0} dBm";
     }
 
@@ -940,41 +940,41 @@ public partial class HeatmapView : UserControl
 
         var sb = new StringBuilder();
         sb.AppendLine($"Signal: {p.AvgRssi} dBm (min {p.MinRssi}, max {p.MaxRssi})");
-        sb.AppendLine($"Länk: {Format.Mbps(p.LinkMbps)} Mbit/s");
-        sb.AppendLine($"Nät: {p.Ssid} · {p.Band}" + (p.Channel > 0 ? $" · kanal {p.Channel}" : ""));
-        sb.AppendLine($"Åtkomstpunkt: {p.Bssid}");
-        sb.AppendLine("Router: " + (p.RouterMs is null ? "svarar inte" : Format.Ms(p.RouterMs) + (p.RouterLoss > 0 ? $" · {p.RouterLoss:0} % förlust" : "")));
+        sb.AppendLine(L.T($"Länk: {Format.Mbps(p.LinkMbps)} Mbit/s", $"Link: {Format.Mbps(p.LinkMbps)} Mbit/s"));
+        sb.AppendLine(L.T($"Nät: {p.Ssid} · {Format.Band(p.Band)}", $"Network: {p.Ssid} · {Format.Band(p.Band)}") + (p.Channel > 0 ? L.T($" · kanal {p.Channel}", $" · channel {p.Channel}") : ""));
+        sb.AppendLine(L.T($"Åtkomstpunkt: {p.Bssid}", $"Access point: {p.Bssid}"));
+        sb.AppendLine("Router: " + (p.RouterMs is null ? L.T("svarar inte", "not responding") : Format.Ms(p.RouterMs) + (p.RouterLoss > 0 ? L.T($" · {p.RouterLoss:0} % förlust", $" · {p.RouterLoss:0} % loss") : "")));
         if (p.LocalDownMbps is double down)
-            sb.AppendLine($"Hemnätet (NAS): ↓ {Format.Mbps(down)} · ↑ {Format.Mbps(p.LocalUpMbps ?? 0)} Mbit/s");
+            sb.AppendLine(L.T($"Hemnätet (NAS): ↓ {Format.Mbps(down)} · ↑ {Format.Mbps(p.LocalUpMbps ?? 0)} Mbit/s", $"Home network (NAS): ↓ {Format.Mbps(down)} · ↑ {Format.Mbps(p.LocalUpMbps ?? 0)} Mbit/s"));
 
         if (p.Networks.Count > 0)
         {
             var perBand = new[] { HeatLayer.Band24, HeatLayer.Band5, HeatLayer.Band6 }
                 .Select(l => (band: HeatmapMath.BandOf(l)!, v: HeatmapMath.Value(p, l, own)))
                 .Where(x => x.v is not null && x.v > HeatmapMath.Unheard)
-                .Select(x => $"{x.band} {x.v:0} dBm")
+                .Select(x => $"{Format.Band(x.band)} {x.v:0} dBm")
                 .ToList();
-            sb.AppendLine("Ditt nät per band: " + (perBand.Count > 0 ? string.Join(" · ", perBand) : "–"));
+            sb.AppendLine(L.T("Ditt nät per band: ", "Your network per band: ") + (perBand.Count > 0 ? string.Join(" · ", perBand) : "–"));
 
             var sameChannel = p.Networks
                 .Where(n => n.Channel == p.Channel && n.Band == p.Band && n.Ssid != own)
                 .OrderByDescending(n => n.Rssi)
                 .ToList();
             sb.Append(sameChannel.Count == 0
-                ? $"Inga andra nät på kanal {p.Channel}."
-                : $"Andra nät på kanal {p.Channel}: {sameChannel.Count} (starkast {sameChannel[0].Rssi} dBm)");
+                ? L.T($"Inga andra nät på kanal {p.Channel}.", $"No other networks on channel {p.Channel}.")
+                : L.T($"Andra nät på kanal {p.Channel}: {sameChannel.Count} (starkast {sameChannel[0].Rssi} dBm)", $"Other networks on channel {p.Channel}: {sameChannel.Count} (strongest {sameChannel[0].Rssi} dBm)"));
             sb.AppendLine();
-            sb.Append($"Nät som hördes här: {p.Networks.Select(n => n.Ssid).Distinct().Count()}");
+            sb.Append(L.T($"Nät som hördes här: {p.Networks.Select(n => n.Ssid).Distinct().Count()}", $"Networks heard here: {p.Networks.Select(n => n.Ssid).Distinct().Count()}"));
         }
-        else sb.Append("Ingen skanning av närliggande nät gjordes vid den här punkten.");
+        else sb.Append(L.T("Ingen skanning av närliggande nät gjordes vid den här punkten.", "Nearby networks were not scanned at this point."));
         if (_project.Baseline is { Count: > 0 } && HeatmapAdvisor.Match(p, _project.Baseline, _w / _h) is { } before)
         {
             var delta = p.AvgRssi - before.AvgRssi;
-            sb.AppendLine().Append($"Före: {before.AvgRssi} dBm → nu {p.AvgRssi} dBm ({(delta >= 0 ? "+" : "−")}{Math.Abs(delta)})");
+            sb.AppendLine().Append(L.T($"Före: {before.AvgRssi} dBm → nu {p.AvgRssi} dBm ({(delta >= 0 ? "+" : "−")}{Math.Abs(delta)})", $"Before: {before.AvgRssi} dBm → now {p.AvgRssi} dBm ({(delta >= 0 ? "+" : "−")}{Math.Abs(delta)})"));
             if (before.LocalDownMbps is double bd && p.LocalDownMbps is double ad)
-                sb.Append($", hemnätet {Format.Mbps(bd)} → {Format.Mbps(ad)} Mbit/s");
+                sb.Append(L.T($", hemnätet {Format.Mbps(bd)} → {Format.Mbps(ad)} Mbit/s", $", home network {Format.Mbps(bd)} → {Format.Mbps(ad)} Mbit/s"));
         }
-        sb.AppendLine().Append($"Mätt {p.When:yyyy-MM-dd HH:mm}");
+        sb.AppendLine().Append(L.T($"Mätt {p.When:yyyy-MM-dd HH:mm}", $"Measured {p.When:yyyy-MM-dd HH:mm}"));
         PointDetails.Text = sb.ToString();
     }
 
@@ -988,32 +988,32 @@ public partial class HeatmapView : UserControl
         var sb = new StringBuilder();
         var speed = HeatmapMath.IsSpeed(_layer);
         var limit = HeatmapMath.GoodFor(_layer);
-        var what = speed ? "hastighet" : "signal";
+        var what = speed ? L.T("hastighet", "speed") : "signal";
         var good = values.Count(x => x.v >= limit);
-        sb.Append($"{values.Count} mätpunkter, {good} med bra {what} (minst {(speed ? $"{limit:0} Mbit/s" : $"{limit:0} dBm")}). ");
+        sb.Append(L.T($"{values.Count} mätpunkter, {good} med bra {what} (minst {(speed ? $"{limit:0} Mbit/s" : $"{limit:0} dBm")}). ", $"{values.Count} measurement points, {good} with good {what} (at least {(speed ? $"{limit:0} Mbit/s" : $"{limit:0} dBm")}). "));
         if (values.Count >= 3)
-            sb.Append($"Ungefär {goodShare * 100:0} % av det mätta området har bra {what}. ");
+            sb.Append(L.T($"Ungefär {goodShare * 100:0} % av det mätta området har bra {what}. ", $"About {goodShare * 100:0} % of the measured area has good {what}. "));
         if (speed)
-            sb.Append($"Snabbast {Format.Mbps(values.Max(x => x.v))} Mbit/s, långsammast {Format.Mbps(values.Min(x => x.v))} Mbit/s. ");
+            sb.Append(L.T($"Snabbast {Format.Mbps(values.Max(x => x.v))} Mbit/s, långsammast {Format.Mbps(values.Min(x => x.v))} Mbit/s. ", $"Fastest {Format.Mbps(values.Max(x => x.v))} Mbit/s, slowest {Format.Mbps(values.Min(x => x.v))} Mbit/s. "));
 
         var weak = values.Where(x => x.v < limit).OrderBy(x => x.v).ToList();
         if (weak.Count > 0)
         {
-            sb.Append((speed ? "Långsammast: " : "Svagast: ") + string.Join(", ", weak.Take(3).Select(x =>
+            sb.Append((speed ? L.T("Långsammast: ", "Slowest: ") : L.T("Svagast: ", "Weakest: ")) + string.Join(", ", weak.Take(3).Select(x =>
                 $"{PointLabel(x.p, ordered)} ({ValueText(x.v)})")) + ". ");
 
             if (_project.RouterX is double rx && _project.RouterY is double ry)
             {
                 // Åt vilket håll från routern ligger de svaga punkterna?
                 double dx = weak.Average(x => x.p.X - rx) * _w, dy = weak.Average(x => x.p.Y - ry) * _h;
-                var dir = Math.Abs(dx) > Math.Abs(dy) * 1.5 ? (dx > 0 ? "åt höger" : "åt vänster")
-                    : Math.Abs(dy) > Math.Abs(dx) * 1.5 ? (dy > 0 ? "nedåt" : "uppåt")
-                    : $"{(dy > 0 ? "ned" : "upp")} åt {(dx > 0 ? "höger" : "vänster")}";
-                sb.Append($"De svaga platserna ligger främst {dir} från routern på kartan – där gör en flytt av routern eller en mesh-nod mest nytta.");
+                var dir = Math.Abs(dx) > Math.Abs(dy) * 1.5 ? (dx > 0 ? L.T("åt höger", "to the right of") : L.T("åt vänster", "to the left of"))
+                    : Math.Abs(dy) > Math.Abs(dx) * 1.5 ? (dy > 0 ? L.T("nedåt", "below") : L.T("uppåt", "above"))
+                    : L.T($"{(dy > 0 ? "ned" : "upp")} åt {(dx > 0 ? "höger" : "vänster")}", $"{(dy > 0 ? "below" : "above")} and {(dx > 0 ? "to the right of" : "to the left of")}");
+                sb.Append(L.T($"De svaga platserna ligger främst {dir} från routern på kartan – där gör en flytt av routern eller en mesh-nod mest nytta.", $"The weak spots are mainly {dir} the router on the map – moving the router or adding a mesh node there helps the most."));
             }
-            else sb.Append("Markera var routern står, så ser du bättre åt vilket håll täckningen behöver förbättras.");
+            else sb.Append(L.T("Markera var routern står, så ser du bättre åt vilket håll täckningen behöver förbättras.", "Mark where the router is to see in which direction the coverage needs to be improved."));
         }
-        else sb.Append(values.Count >= 2 ? "Bra täckning vid alla mätpunkter." : "Mät på fler ställen för att se hur täckningen ser ut.");
+        else sb.Append(values.Count >= 2 ? L.T("Bra täckning vid alla mätpunkter.", "Good coverage at all measurement points.") : L.T("Mät på fler ställen för att se hur täckningen ser ut.", "Measure in more places to see what the coverage looks like."));
 
         SummaryText.Text = sb.ToString();
         SummaryCard.Visibility = Visibility.Visible;
@@ -1021,10 +1021,10 @@ public partial class HeatmapView : UserControl
 
     private static (string, string) Rate(int rssi) => rssi switch
     {
-        >= -55 => ("Utmärkt", "GoodBrush"),
-        >= -67 => ("Bra", "AccentBrush"),
-        >= -75 => ("Svag – lägre hastighet", "WarnBrush"),
-        _ => ("Mycket svag – risk för avbrott", "BadBrush"),
+        >= -55 => (L.T("Utmärkt", "Excellent"), "GoodBrush"),
+        >= -67 => (L.T("Bra", "Good"), "AccentBrush"),
+        >= -75 => (L.T("Svag – lägre hastighet", "Weak – lower speed"), "WarnBrush"),
+        _ => (L.T("Mycket svag – risk för avbrott", "Very weak – risk of dropouts"), "BadBrush"),
     };
 
     // ------------------------------------------------------------------ Webben (rolfit.se/tackning)
@@ -1034,9 +1034,9 @@ public partial class HeatmapView : UserControl
         if (_project is null) return;
         var dlg = new SaveFileDialog
         {
-            Title = "Spara kartan för webben",
-            Filter = "Täckningskarta (*.json)|*.json",
-            FileName = $"Täckningskarta {(_project.Name.Length > 0 ? _project.Name : "karta")}.json",
+            Title = L.T("Spara kartan för webben", "Save the map for the web"),
+            Filter = L.T("Täckningskarta (*.json)|*.json", "Coverage map (*.json)|*.json"),
+            FileName = L.T($"Täckningskarta {(_project.Name.Length > 0 ? _project.Name : "karta")}.json", $"Coverage map {(_project.Name.Length > 0 ? _project.Name : "map")}.json"),
         };
         if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
         try
@@ -1045,13 +1045,13 @@ public partial class HeatmapView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Filen kunde inte sparas.\n\n{ex.Message}", AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(L.T($"Filen kunde inte sparas.\n\n{ex.Message}", $"The file could not be saved.\n\n{ex.Message}"), AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         if (MessageBox.Show(
-                $"Kartan är sparad.\n\nÖppna {HeatmapWeb.WebUrl} i mobilen eller på en annan dator och välj Öppna karta från NetInfo. " +
-                "Lägg filen där du når den, t.ex. i OneDrive, iCloud eller Google Drive, eller skicka den till dig själv.\n\n" +
-                "Mät med mobilen och tryck Spara fil – sedan hämtar du in mätningarna här med Från webben….\n\nÖppna webbsidan nu?",
+                L.T($"Kartan är sparad.\n\nÖppna {HeatmapWeb.WebUrl} i mobilen eller på en annan dator och välj Öppna karta från NetInfo. ", $"The map has been saved.\n\nOpen {HeatmapWeb.WebUrl} on your phone or another computer and open the map there (the web page is in Swedish: choose Öppna karta från NetInfo). ") +
+                L.T("Lägg filen där du når den, t.ex. i OneDrive, iCloud eller Google Drive, eller skicka den till dig själv.\n\n", "Put the file somewhere you can reach it, for example in OneDrive, iCloud or Google Drive, or send it to yourself.\n\n") +
+                L.T("Mät med mobilen och tryck Spara fil – sedan hämtar du in mätningarna här med Från webben….\n\nÖppna webbsidan nu?", "Measure with your phone and save the file there (Spara fil) – then import the measurements here with From the web….\n\nOpen the web page now?"),
                 AppInfo.Name, MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
         {
             try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(HeatmapWeb.WebUrl) { UseShellExecute = true }); }
@@ -1063,8 +1063,8 @@ public partial class HeatmapView : UserControl
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Hämta mätningar från webben",
-            Filter = "Täckningskarta (*.json)|*.json|Alla filer|*.*",
+            Title = L.T("Hämta mätningar från webben", "Get measurements from the web"),
+            Filter = L.T("Täckningskarta (*.json)|*.json|Alla filer|*.*", "Coverage map (*.json)|*.json|All files|*.*"),
         };
         if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
 
@@ -1072,7 +1072,7 @@ public partial class HeatmapView : UserControl
         try { web = HeatmapWeb.Read(File.ReadAllText(dlg.FileName)); }
         catch (Exception ex)
         {
-            MessageBox.Show($"Filen kunde inte läsas.\n\n{ex.Message}", AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(L.T($"Filen kunde inte läsas.\n\n{ex.Message}", $"The file could not be read.\n\n{ex.Message}"), AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -1084,8 +1084,8 @@ public partial class HeatmapView : UserControl
             HeatmapStore.Save();
             Open(existing);
             if (added > 0) LayerMobile.IsChecked = true;
-            MessageBox.Show(added == 0 ? "Filen innehöll inga nya mätningar från mobilen."
-                    : $"{added} {(added == 1 ? "mätning" : "mätningar")} från mobilen hämtades in. De visas i lagret Mobil.",
+            MessageBox.Show(added == 0 ? L.T("Filen innehöll inga nya mätningar från mobilen.", "The file contained no new measurements from the phone.")
+                    : L.T($"{added} {(added == 1 ? "mätning" : "mätningar")} från mobilen hämtades in. De visas i lagret Mobil.", $"{added} {(added == 1 ? "measurement" : "measurements")} imported from the phone. Shown in the Mobile layer."),
                 AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
@@ -1123,9 +1123,9 @@ public partial class HeatmapView : UserControl
         if (_project is null) return;
         var dlg = new SaveFileDialog
         {
-            Title = "Spara täckningskartan som bild",
-            Filter = "PNG-bild|*.png",
-            FileName = $"Täckningskarta {(_project.Name.Length > 0 ? _project.Name + " " : "")}{DateTime.Now:yyyy-MM-dd}.png",
+            Title = L.T("Spara täckningskartan som bild", "Save the coverage map as an image"),
+            Filter = L.T("PNG-bild|*.png", "PNG image|*.png"),
+            FileName = L.T($"Täckningskarta {(_project.Name.Length > 0 ? _project.Name + " " : "")}{DateTime.Now:yyyy-MM-dd}.png", $"Coverage map {(_project.Name.Length > 0 ? _project.Name + " " : "")}{DateTime.Now:yyyy-MM-dd}.png"),
         };
         if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
         try
@@ -1148,7 +1148,7 @@ public partial class HeatmapView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Bilden kunde inte sparas.\n\n{ex.Message}", AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(L.T($"Bilden kunde inte sparas.\n\n{ex.Message}", $"The image could not be saved.\n\n{ex.Message}"), AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
         {

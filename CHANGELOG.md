@@ -3,6 +3,11 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
+## [1.11.0] – 2026-12-31
+
+- **Nytt**: **NetInfo på engelska.** Välj *Svenska* eller *English* överst under *Inställningar*. Allt följer med: sidorna, diagnosen och dess förslag, ordlistan, avbrottsloggen och rapporterna. Första gången väljs språket efter Windows. Mätningarna är precis som förut, och historik, täckningskartor och enhetsnamn finns kvar när du byter språk.
+- **Nytt**: installationsprogrammet och nedladdningssidan finns också på engelska.
+
 ## [1.10.0] – 2026-12-25
 
 - **Förbättrat**: sidan *Router* är enklare och fungerar likadant för alla märken: modell, adresser och knappen till routerns webbsida. Styrningen av VPN Fusion på ASUS-routrar är borttagen, så NetInfo behöver inte längre någon inloggning till routern.

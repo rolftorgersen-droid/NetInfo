@@ -84,7 +84,7 @@ public sealed class ChannelChart : FrameworkElement
         var nets = Networks?.Where(n => n.Band == Band).OrderBy(n => n.Rssi).ToList();
         if (nets is null || nets.Count == 0)
         {
-            var ft = MakeText("Inga nät på det här bandet", 13, Muted, dpi);
+            var ft = MakeText(L.T("Inga nät på det här bandet", "No networks on this band"), 13, Muted, dpi);
             dc.DrawText(ft, new Point(left + (plotW - ft.Width) / 2, top + plotH / 2 - 10));
             return;
         }

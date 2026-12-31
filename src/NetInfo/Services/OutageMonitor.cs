@@ -105,7 +105,7 @@ public static class OutageMonitor
         Current = new OutageSession
         {
             Start = DateTime.Now,
-            Network = id?.Name ?? "Okänt nät",
+            Network = id?.Name ?? L.T("Okänt nät", "Unknown network"),
             IsWifi = id?.IsWifi ?? false,
         };
         StopAt = duration is { } d ? DateTime.Now + d : null;
@@ -316,16 +316,16 @@ public static class OutageMonitor
         var length = Format(s.Length);
 
         if (s.Samples < 15)
-            return ("För kort mätning", "Låt bevakningen gå minst några minuter – helst en hel kväll – för att fånga problem som kommer och går.", 0);
+            return (L.T("För kort mätning", "Measurement too short"), L.T("Låt bevakningen gå minst några minuter – helst en hel kväll – för att fånga problem som kommer och går.", "Let the monitoring run for at least a few minutes – preferably a whole evening – to catch problems that come and go."), 0);
 
         if (events.Count == 0)
-            return ("Inga avbrott", $"Anslutningen fungerade hela tiden under {length}. Svarstiden var jämn både till routern och ut på internet.", 0);
+            return (L.T("Inga avbrott", "No outages"), L.T($"Anslutningen fungerade hela tiden under {length}. Svarstiden var jämn både till routern och ut på internet.", $"The connection worked the whole time during {length}. The response time was even both to the router and out on the internet."), 0);
 
         var downtime = TimeSpan.FromSeconds(outages.Sum(e => e.Duration.TotalSeconds));
         string Count(int n, string one, string many) => n == 1 ? $"1 {one}" : $"{n} {many}";
         var title = outages.Count > 0
-            ? $"{Count(outages.Count, "avbrott", "avbrott")} på {length} (sammanlagt {Format(downtime)})"
-            : $"Inga avbrott, men {Count(slow.Count, "period", "perioder")} med hög svarstid";
+            ? L.T($"{Count(outages.Count, "avbrott", "avbrott")} på {length} (sammanlagt {Format(downtime)})", $"{Count(outages.Count, "outage", "outages")} in {length} ({Format(downtime)} in total)")
+            : L.T($"Inga avbrott, men {Count(slow.Count, "period", "perioder")} med hög svarstid", $"No outages, but {Count(slow.Count, "period", "periods")} with a high response time");
 
         // Vilken del av kedjan står för mest tid?
         var byWhere = events.GroupBy(e => e.Where)
@@ -337,30 +337,30 @@ public static class OutageMonitor
         string text = byWhere switch
         {
             OutageWhere.Computer =>
-                "Datorn tappade nätverket helt. Är den ansluten via Wi-Fi tappade den kontakten med routern – oftast för att signalen är svag eller för att " +
-                "datorns energisparläge stänger av Wi-Fi-kortet. Prova att sätta datorn närmare routern, eller stäng av energisparläget för Wi-Fi-kortet i Enhetshanteraren.",
+                L.T("Datorn tappade nätverket helt. Är den ansluten via Wi-Fi tappade den kontakten med routern – oftast för att signalen är svag eller för att ", "The computer lost the network completely. If it is connected via Wi-Fi, it lost contact with the router – usually because the signal is weak or because ") +
+                L.T("datorns energisparläge stänger av Wi-Fi-kortet. Prova att sätta datorn närmare routern, eller stäng av energisparläget för Wi-Fi-kortet i Enhetshanteraren.", "the computer's power saving turns off the Wi-Fi adapter. Try moving the computer closer to the router, or turn off power saving for the Wi-Fi adapter in Device Manager."),
             OutageWhere.Router when s.IsWifi =>
                 (worstRssi is < -70
-                    ? $"Felet låg mellan datorn och routern, och Wi-Fi-signalen var svag ({worstRssi} dBm) när det hände. Flytta närmare routern, flytta routern mer centralt eller lägg till en mesh-nod – se Täckningskartan. "
-                    : "Felet låg mellan datorn och routern, trots att signalen var hyfsad. Det kan vara störningar från grannarnas nät (byt kanal – se Närliggande nät) eller att routern hänger sig. ") +
-                "Startar du om routern och problemet försvinner en tid är routern trolig boven.",
+                    ? L.T($"Felet låg mellan datorn och routern, och Wi-Fi-signalen var svag ({worstRssi} dBm) när det hände. Flytta närmare routern, flytta routern mer centralt eller lägg till en mesh-nod – se Täckningskartan. ", $"The fault was between the computer and the router, and the Wi-Fi signal was weak ({worstRssi} dBm) when it happened. Move closer to the router, move the router to a more central place or add a mesh node – see the Coverage map. ")
+                    : L.T("Felet låg mellan datorn och routern, trots att signalen var hyfsad. Det kan vara störningar från grannarnas nät (byt kanal – se Närliggande nät) eller att routern hänger sig. ", "The fault was between the computer and the router, even though the signal was decent. It may be interference from your neighbors' networks (change channel – see Nearby networks) or the router freezing. ")) +
+                L.T("Startar du om routern och problemet försvinner en tid är routern trolig boven.", "If you restart the router and the problem goes away for a while, the router is the likely culprit."),
             OutageWhere.Router =>
-                "Felet låg mellan datorn och routern, trots att datorn sitter med kabel. Prova en annan nätverkskabel och en annan port i routern, och starta om routern.",
+                L.T("Felet låg mellan datorn och routern, trots att datorn sitter med kabel. Prova en annan nätverkskabel och en annan port i routern, och starta om routern.", "The fault was between the computer and the router, even though the computer is connected by cable. Try another network cable and another port on the router, and restart the router."),
             _ =>
-                "Routern svarade, men internet gjorde det inte. Felet ligger alltså utanför ditt hem – hos operatören, i fibern eller i modemet. " +
-                "Spara rapporten (som PDF) och skicka den till operatören: klockslagen visar exakt när det hände.",
+                L.T("Routern svarade, men internet gjorde det inte. Felet ligger alltså utanför ditt hem – hos operatören, i fibern eller i modemet. ", "The router responded, but the internet did not. The fault is therefore outside your home – at your provider, in the fiber or in the modem. ") +
+                L.T("Spara rapporten (som PDF) och skicka den till operatören: klockslagen visar exakt när det hände.", "Save the report (as PDF) and send it to your provider: the times show exactly when it happened."),
         };
         // Fanns det fel på flera ställen? Nämn de andra också.
         var others = events.Where(e => e.Where != byWhere).GroupBy(e => e.Where).ToList();
         if (others.Count > 0)
-            text += " Dessutom " + string.Join(" och ", others.Select(g =>
+            text += L.T(" Dessutom ", " In addition, ") + string.Join(L.T(" och ", " and "), others.Select(g =>
             {
-                var times = g.Count() == 1 ? "1 gång" : $"{g.Count()} gånger";
+                var times = g.Count() == 1 ? L.T("1 gång", "once") : L.T($"{g.Count()} gånger", $"{g.Count()} times");
                 return g.Key switch
                 {
-                    OutageWhere.Computer => $"tappade datorn nätet {times}",
-                    OutageWhere.Router => $"låg felet {times} mellan datorn och routern",
-                    _ => $"låg felet {times} hos operatören",
+                    OutageWhere.Computer => L.T($"tappade datorn nätet {times}", $"the computer lost the network {times}"),
+                    OutageWhere.Router => L.T($"låg felet {times} mellan datorn och routern", $"the fault was between the computer and the router {times}"),
+                    _ => L.T($"låg felet {times} hos operatören", $"the fault was at your provider {times}"),
                 };
             })) + ".";
         int level = outages.Count > 0 ? 2 : 1;
@@ -369,9 +369,9 @@ public static class OutageMonitor
 
     public static string WhereText(OutageWhere w, bool wifi) => w switch
     {
-        OutageWhere.Computer => wifi ? "Datorn tappade Wi-Fi" : "Datorn tappade nätet",
-        OutageWhere.Router => wifi ? "Wi-Fi / routern" : "Kabeln / routern",
-        _ => "Internet / operatören",
+        OutageWhere.Computer => wifi ? L.T("Datorn tappade Wi-Fi", "The computer lost Wi-Fi") : L.T("Datorn tappade nätet", "The computer lost the network"),
+        OutageWhere.Router => wifi ? L.T("Wi-Fi / routern", "Wi-Fi / the router") : L.T("Kabeln / routern", "The cable / the router"),
+        _ => L.T("Internet / operatören", "The internet / your provider"),
     };
 
     public static string Format(TimeSpan t) =>

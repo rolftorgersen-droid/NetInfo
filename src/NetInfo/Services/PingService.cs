@@ -45,10 +45,10 @@ public static class PingService
     {
         IPStatus.Success => "OK",
         IPStatus.TimedOut => "Timeout",
-        IPStatus.DestinationHostUnreachable => "Värd ej nåbar",
-        IPStatus.DestinationNetworkUnreachable => "Nät ej nåbart",
-        IPStatus.TtlExpired or IPStatus.TimeExceeded => "TTL utgick",
-        IPStatus.BadDestination => "Okänd värd",
+        IPStatus.DestinationHostUnreachable => L.T("Värd ej nåbar", "Host unreachable"),
+        IPStatus.DestinationNetworkUnreachable => L.T("Nät ej nåbart", "Network unreachable"),
+        IPStatus.TtlExpired or IPStatus.TimeExceeded => L.T("TTL utgick", "TTL expired"),
+        IPStatus.BadDestination => L.T("Okänd värd", "Unknown host"),
         _ => s.ToString(),
     };
 }

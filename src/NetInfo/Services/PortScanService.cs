@@ -9,10 +9,10 @@ public static class PortScanService
 {
     public static readonly IReadOnlyDictionary<int, string> WellKnown = new Dictionary<int, string>
     {
-        [20] = "FTP-data", [21] = "FTP", [22] = "SSH", [23] = "Telnet", [25] = "SMTP", [53] = "DNS",
+        [20] = L.T("FTP-data", "FTP data"), [21] = "FTP", [22] = "SSH", [23] = "Telnet", [25] = "SMTP", [53] = "DNS",
         [80] = "HTTP", [110] = "POP3", [123] = "NTP", [135] = "RPC", [139] = "NetBIOS", [143] = "IMAP",
         [443] = "HTTPS", [445] = "SMB", [465] = "SMTPS", [587] = "SMTP (submission)", [993] = "IMAPS",
-        [995] = "POP3S", [1433] = "SQL Server", [1883] = "MQTT", [3306] = "MySQL", [3389] = "Fjärrskrivbord",
+        [995] = "POP3S", [1433] = "SQL Server", [1883] = "MQTT", [3306] = "MySQL", [3389] = L.T("Fjärrskrivbord", "Remote Desktop"),
         [5432] = "PostgreSQL", [5900] = "VNC", [8080] = "HTTP (alt)", [8443] = "HTTPS (alt)",
     };
 
@@ -30,18 +30,18 @@ public static class PortScanService
             {
                 int a = int.Parse(part[..dash]), b = int.Parse(part[(dash + 1)..]);
                 if (a > b) (a, b) = (b, a);
-                if (a < 1 || b > 65535) throw new FormatException("Portar måste vara 1–65535.");
-                if (b - a > 5000) throw new FormatException("Max 5000 portar per intervall.");
+                if (a < 1 || b > 65535) throw new FormatException(L.T("Portar måste vara 1–65535.", "Ports must be 1–65535."));
+                if (b - a > 5000) throw new FormatException(L.T("Max 5000 portar per intervall.", "Max 5000 ports per range."));
                 for (int p = a; p <= b; p++) set.Add(p);
             }
             else
             {
                 int p = int.Parse(part);
-                if (p < 1 || p > 65535) throw new FormatException("Portar måste vara 1–65535.");
+                if (p < 1 || p > 65535) throw new FormatException(L.T("Portar måste vara 1–65535.", "Ports must be 1–65535."));
                 set.Add(p);
             }
         }
-        if (set.Count == 0) throw new FormatException("Ange minst en port.");
+        if (set.Count == 0) throw new FormatException(L.T("Ange minst en port.", "Enter at least one port."));
         return [.. set];
     }
 

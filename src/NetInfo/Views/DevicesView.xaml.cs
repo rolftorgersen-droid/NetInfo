@@ -23,7 +23,7 @@ public partial class DevicesView : UserControl
     {
         InitializeComponent();
         VendorCheck.IsChecked = AppSettings.Current.OnlineVendorLookup;
-        if (OuiDatabase.IsAvailable) VendorCheck.Content = "Slå upp okända tillverkare online (de flesta finns i den inbyggda listan)";
+        if (OuiDatabase.IsAvailable) VendorCheck.Content = L.T("Slå upp okända tillverkare online (de flesta finns i den inbyggda listan)", "Look up unknown manufacturers online (most are in the built-in list)");
         Loaded += (_, _) => ShowRange();
         Unloaded += (_, _) => _cts?.Cancel();
     }
@@ -38,7 +38,7 @@ public partial class DevicesView : UserControl
     {
         var r = DeviceScanService.GetLocalRange();
         NetText.Text = r?.Cidr ?? "–";
-        NetSub.Text = r is null ? "Inget nätverk hittades" : $"{r.AdapterName} · din adress {r.Self}";
+        NetSub.Text = r is null ? L.T("Inget nätverk hittades", "No network found") : L.T($"{r.AdapterName} · din adress {r.Self}", $"{r.AdapterName} · your address {r.Self}");
     }
 
     private async void Scan_Click(object sender, RoutedEventArgs e)
@@ -48,16 +48,16 @@ public partial class DevicesView : UserControl
         var range = DeviceScanService.GetLocalRange();
         if (range is null)
         {
-            EmptyText.Text = "Datorn är inte ansluten till något lokalt nätverk.";
+            EmptyText.Text = L.T("Datorn är inte ansluten till något lokalt nätverk.", "The computer is not connected to a local network.");
             return;
         }
         ShowRange();
 
         _cts = new CancellationTokenSource();
-        ScanButton.Content = "Avbryt";
+        ScanButton.Content = L.T("Avbryt", "Cancel");
         CopyButton.IsEnabled = false;
         ProgressCard.Visibility = Visibility.Visible;
-        ProgressText.Text = $"Söker igenom {range.Cidr}…";
+        ProgressText.Text = L.T($"Söker igenom {range.Cidr}…", $"Scanning {range.Cidr}…");
         Progress.Value = 0;
         var live = new List<LanDevice>();
         _names = SharedNames.ReadAll();
@@ -69,14 +69,14 @@ public partial class DevicesView : UserControl
         var progress = new Progress<(int Done, int Total, LanDevice? Found)>(p =>
         {
             Progress.Value = p.Total == 0 ? 0 : (double)p.Done / p.Total;
-            ProgressCount.Text = $"{p.Done} av {p.Total} adresser";
+            ProgressCount.Text = L.T($"{p.Done} av {p.Total} adresser", $"{p.Done} of {p.Total} addresses");
             if (p.Found is not null && live.All(d => d.Ip != p.Found.Ip))
             {
                 live.Add(p.Found);
                 CountText.Text = live.Count.ToString();
                 List.ItemsSource = live.OrderBy(d => Version.Parse(d.Ip)).Select(ToRow).ToList();
             }
-            if (p.Done >= p.Total) ProgressText.Text = "Hämtar namn, tillverkare och typ…";
+            if (p.Done >= p.Total) ProgressText.Text = L.T("Hämtar namn, tillverkare och typ…", "Getting names, manufacturers and types…");
         });
 
         try
@@ -86,23 +86,23 @@ public partial class DevicesView : UserControl
             ShowList();
             CountText.Text = _devices.Count.ToString();
             int random = _devices.Count(d => d.RandomMac);
-            CountSub.Text = random > 0 ? $"varav {random} med privat (slumpad) MAC" : "svarade på ping eller ARP";
+            CountSub.Text = random > 0 ? L.T($"varav {random} med privat (slumpad) MAC", $"{random} of them with a private (random) MAC") : L.T("svarade på ping eller ARP", "responded to ping or ARP");
             var gw = _devices.FirstOrDefault(d => d.IsGateway);
             RouterText.Text = gw?.Ip ?? range.Gateway?.ToString() ?? "–";
             RouterSub.Text = gw is null ? "" : string.Join(" · ", new[] { gw.Model ?? gw.Vendor, gw.HostName }.Where(s => !string.IsNullOrEmpty(s)).Distinct());
             EmptyText.Visibility = _devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            EmptyText.Text = "Inga enheter hittades.";
+            EmptyText.Text = L.T("Inga enheter hittades.", "No devices found.");
             CopyButton.IsEnabled = _devices.Count > 0;
         }
         catch (OperationCanceledException)
         {
-            ProgressText.Text = "Avbrutet.";
+            ProgressText.Text = L.T("Avbrutet.", "Canceled.");
         }
         finally
         {
             _cts?.Dispose();
             _cts = null;
-            ScanButton.Content = "Sök enheter";
+            ScanButton.Content = L.T("Sök enheter", "Find devices");
             ProgressCard.Visibility = Visibility.Collapsed;
         }
     }
@@ -117,13 +117,13 @@ public partial class DevicesView : UserControl
 
         string Name(SeenDevice s) =>
             _names.TryGetValue(SharedNames.Normalize(s.Mac), out var n) ? n
-            : s.HostName ?? (s.Vendor is { Length: > 0 } v ? $"{s.Kind} ({v})" : $"{s.Kind} {s.Ip}");
+            : s.HostName ?? (s.Vendor is { Length: > 0 } v ? $"{DeviceScanService.KindText(s.Kind)} ({v})" : $"{DeviceScanService.KindText(s.Kind)} {s.Ip}");
 
         if (r.FirstScan)
         {
             ChangeIcon.Text = "\uE946";
-            ChangeTitle.Text = "Första sökningen i det här nätet";
-            ChangeText.Text = "NetInfo kommer ihåg enheterna. Nästa gång markeras nya enheter med NY, och du ser vilka som inte svarade.";
+            ChangeTitle.Text = L.T("Första sökningen i det här nätet", "First scan of this network");
+            ChangeText.Text = L.T("NetInfo kommer ihåg enheterna. Nästa gång markeras nya enheter med NY, och du ser vilka som inte svarade.", "NetInfo remembers the devices. Next time, new devices are marked NEW, and you can see which ones did not respond.");
         }
         else
         {
@@ -131,20 +131,20 @@ public partial class DevicesView : UserControl
             ChangeIcon.Text = _new.Count > 0 ? "\uE7BA" : "\uE73E";
             ChangeTitle.Text = _new.Count switch
             {
-                0 => $"Inga nya enheter sedan förra sökningen{when}",
-                1 => $"1 ny enhet sedan förra sökningen{when}",
-                _ => $"{_new.Count} nya enheter sedan förra sökningen{when}",
+                0 => L.T($"Inga nya enheter sedan förra sökningen{when}", $"No new devices since the last scan{when}"),
+                1 => L.T($"1 ny enhet sedan förra sökningen{when}", $"1 new device since the last scan{when}"),
+                _ => L.T($"{_new.Count} nya enheter sedan förra sökningen{when}", $"{_new.Count} new devices since the last scan{when}"),
             };
             var parts = new List<string>();
             if (_new.Count > 0)
-                parts.Add("Känner du inte igen en ny enhet kan det vara en gäst, en ny pryl – eller någon som inte ska vara i nätet. Byt då Wi-Fi-lösenordet i routern.");
+                parts.Add(L.T("Känner du inte igen en ny enhet kan det vara en gäst, en ny pryl – eller någon som inte ska vara i nätet. Byt då Wi-Fi-lösenordet i routern.", "If you do not recognize a new device, it may be a guest, a new gadget – or someone who should not be on the network. In that case, change the Wi-Fi password in the router."));
             if (r.Missing.Count > 0)
             {
                 var names = r.Missing.Take(6).Select(Name).ToList();
-                var more = r.Missing.Count > 6 ? $" och {r.Missing.Count - 6} till" : "";
-                parts.Add($"Svarade inte nu: {string.Join(", ", names)}{more}. De kan vara avstängda, sova eller vara borta från hemmet.");
+                var more = r.Missing.Count > 6 ? L.T($" och {r.Missing.Count - 6} till", $" and {r.Missing.Count - 6} more") : "";
+                parts.Add(L.T($"Svarade inte nu: {string.Join(", ", names)}{more}. De kan vara avstängda, sova eller vara borta från hemmet.", $"Did not respond now: {string.Join(", ", names)}{more}. They may be turned off, asleep or away from home."));
             }
-            if (parts.Count == 0) parts.Add("Alla enheter som NetInfo känner till svarade.");
+            if (parts.Count == 0) parts.Add(L.T("Alla enheter som NetInfo känner till svarade.", "All devices known to NetInfo responded."));
             ChangeText.Text = string.Join("\n", parts);
         }
         ChangeIcon.Foreground = (System.Windows.Media.Brush)FindResource(_new.Count > 0 ? "WarnBrush" : "AccentBrush");
@@ -161,9 +161,9 @@ public partial class DevicesView : UserControl
         var key = SharedNames.Normalize(d.Mac);
         _names.TryGetValue(key, out var current);
         var hint = d.RandomMac
-            ? "Den här enheten använder en privat (slumpad) MAC-adress. Byter den adress följer namnet inte med."
-            : $"Namnet sparas för MAC-adressen {d.Mac} och syns även i NetLens, NatVakt och NetTester. Lämna tomt för att ta bort det.";
-        var name = TextPrompt.Show("Eget namn", $"Vad ska {d.HostName ?? d.Ip} heta?", current ?? d.HostName ?? "", hint);
+            ? L.T("Den här enheten använder en privat (slumpad) MAC-adress. Byter den adress följer namnet inte med.", "This device uses a private (random) MAC address. If it changes its address, the name does not follow.")
+            : L.T($"Namnet sparas för MAC-adressen {d.Mac} och syns även i NetLens, NatVakt och NetTester. Lämna tomt för att ta bort det.", $"The name is saved for the MAC address {d.Mac} and is also shown in NetLens. Leave empty to remove it.");
+        var name = TextPrompt.Show(L.T("Eget namn", "Custom name"), L.T($"Vad ska {d.HostName ?? d.Ip} heta?", $"What should {d.HostName ?? d.Ip} be called?"), current ?? d.HostName ?? "", hint);
         if (name is null) return;
         SharedNames.Set(d.Mac, name);
         _names = SharedNames.ReadAll();
@@ -175,9 +175,9 @@ public partial class DevicesView : UserControl
         Uri? uri = d.WebUrl is not null && Uri.TryCreate(d.WebUrl, UriKind.Absolute, out var u) ? u : null;
         var services = d.OpenPorts.Select(p => p switch
         {
-            22 => "SSH", 53 => "DNS", 80 => "Webb", 443 => "Webb (S)", 445 => "Fildelning", 515 or 631 or 9100 => "Utskrift",
-            548 => "AFP", 554 => "Video (RTSP)", 1900 => "UPnP", 3389 => "Fjärrskrivbord", 5000 => "NAS/UPnP",
-            8009 => "Cast", 8080 => "Webb (alt)", 62078 => "iOS-synk", _ => p.ToString(),
+            22 => "SSH", 53 => "DNS", 80 => L.T("Webb", "Web"), 443 => L.T("Webb (S)", "Web (S)"), 445 => L.T("Fildelning", "File sharing"), 515 or 631 or 9100 => L.T("Utskrift", "Printing"),
+            548 => "AFP", 554 => "Video (RTSP)", 1900 => "UPnP", 3389 => L.T("Fjärrskrivbord", "Remote Desktop"), 5000 => "NAS/UPnP",
+            8009 => "Cast", 8080 => L.T("Webb (alt)", "Web (alt)"), 62078 => L.T("iOS-synk", "iOS sync"), _ => p.ToString(),
         }).Distinct();
         string? model = d.Model is { Length: > 0 } m && !string.Equals(m, d.HostName, StringComparison.OrdinalIgnoreCase) ? m : null;
         var key = SharedNames.Normalize(d.Mac);
@@ -185,10 +185,10 @@ public partial class DevicesView : UserControl
         string original = d.HostName ?? (d.IsSelf ? Environment.MachineName : "–");
         if (custom is not null && original != "–" && !string.Equals(custom, original, StringComparison.CurrentCultureIgnoreCase))
             model = model is null ? original : $"{original} · {model}";
-        return new Row(IconFor(d.Kind), d.Kind,
+        return new Row(IconFor(d.Kind), DeviceScanService.KindText(d.Kind),
             custom ?? original,
             d.Ip, d.Mac,
-            d.Vendor ?? (d.RandomMac ? "Privat MAC" : "–"),
+            d.Vendor ?? (d.RandomMac ? L.T("Privat MAC", "Private MAC") : "–"),
             d.IsSelf ? "–" : Format.Ms(d.PingMs),
             string.Join(", ", services), uri, uri is not null, model,
             model is null ? Visibility.Collapsed : Visibility.Visible,
@@ -221,12 +221,12 @@ public partial class DevicesView : UserControl
     private void Copy_Click(object sender, RoutedEventArgs e)
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"{AppInfo.Name} {AppInfo.DisplayVersion} – enheter i nätet {DateTime.Now:yyyy-MM-dd HH:mm}");
-        sb.AppendLine("IP\tMAC\tNamn\tEget namn\tTillverkare\tTyp\tPortar");
+        sb.AppendLine(L.T($"{AppInfo.Name} {AppInfo.DisplayVersion} – enheter i nätet {DateTime.Now:yyyy-MM-dd HH:mm}", $"{AppInfo.Name} {AppInfo.DisplayVersion} – devices on the network {DateTime.Now:yyyy-MM-dd HH:mm}"));
+        sb.AppendLine(L.T("IP\tMAC\tNamn\tEget namn\tTillverkare\tTyp\tPortar", "IP\tMAC\tName\tCustom name\tManufacturer\tType\tPorts"));
         foreach (var d in _devices)
         {
             _names.TryGetValue(SharedNames.Normalize(d.Mac), out var custom);
-            sb.AppendLine($"{d.Ip}\t{d.Mac}\t{d.HostName}\t{custom}\t{d.Vendor}\t{d.Kind}\t{string.Join(",", d.OpenPorts)}");
+            sb.AppendLine($"{d.Ip}\t{d.Mac}\t{d.HostName}\t{custom}\t{d.Vendor}\t{DeviceScanService.KindText(d.Kind)}\t{string.Join(",", d.OpenPorts)}");
         }
         try { Clipboard.SetText(sb.ToString()); } catch { /* urklipp låst */ }
     }

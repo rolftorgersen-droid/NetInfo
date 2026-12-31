@@ -1,25 +1,26 @@
 <UserControl x:Class="NetInfo.Views.DiagnosisView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:NetInfo"
              xmlns:ctl="clr-namespace:NetInfo.Controls">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="34,30,34,34">
 
             <Grid Margin="0,0,0,22">
                 <StackPanel>
-                    <TextBlock Text="Diagnos &amp; förslag" Style="{StaticResource H1}" />
-                    <TextBlock Text="Mäter hela vägen från datorn ut på internet, hittar flaskhalsen och föreslår förbättringar." Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                    <TextBlock Text="{l:T 'Diagnos &amp; förslag', 'Diagnosis &amp; tips'}" Style="{StaticResource H1}" />
+                    <TextBlock Text="{l:T 'Mäter hela vägen från datorn ut på internet, hittar flaskhalsen och föreslår förbättringar.', 'Measures the whole way from your computer to the internet, finds the bottleneck and suggests improvements.'}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <CheckBox x:Name="SpeedCheck" Content="Med hastighetstest" IsChecked="True" VerticalAlignment="Center" Margin="0,0,14,0"
+                    <CheckBox x:Name="SpeedCheck" Content="{l:T 'Med hastighetstest', 'With speed test'}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,14,0"
                               Click="SpeedCheck_Click"
-                              ToolTip="Laddar ned och upp data i cirka 15 sekunder för att jämföra internethastigheten med den lokala länken." />
-                    <Button x:Name="SaveButton" Content="Spara rapport" Click="Save_Click" Margin="0,0,10,0" IsEnabled="False"
-                            ToolTip="Sparar som webbsida (kan skrivas ut eller sparas som PDF) eller som textfil." />
-                    <Button x:Name="CopyButton" Content="Kopiera" Click="Copy_Click" Margin="0,0,10,0" IsEnabled="False" />
-                    <Button x:Name="QuickButton" Content="Snabbkoll" Click="Quick_Click" Margin="0,0,10,0"
-                            ToolTip="Cirka 15 sekunder: Wi-Fi, svarstider, NAT, DNS och säkerhet – utan hastighetstest." />
-                    <Button x:Name="RunButton" Content="Starta diagnos" Style="{StaticResource PrimaryButton}" Click="Run_Click" />
+                              ToolTip="{l:T 'Laddar ned och upp data i cirka 15 sekunder för att jämföra internethastigheten med den lokala länken.', 'Downloads and uploads data for about 15 seconds to compare the internet speed with the local link.'}" />
+                    <Button x:Name="SaveButton" Content="{l:T 'Spara rapport', 'Save report'}" Click="Save_Click" Margin="0,0,10,0" IsEnabled="False"
+                            ToolTip="{l:T 'Sparar som webbsida (kan skrivas ut eller sparas som PDF) eller som textfil.', 'Saves as a web page (can be printed or saved as PDF) or as a text file.'}" />
+                    <Button x:Name="CopyButton" Content="{l:T 'Kopiera', 'Copy'}" Click="Copy_Click" Margin="0,0,10,0" IsEnabled="False" />
+                    <Button x:Name="QuickButton" Content="{l:T 'Snabbkoll', 'Quick check'}" Click="Quick_Click" Margin="0,0,10,0"
+                            ToolTip="{l:T 'Cirka 15 sekunder: Wi-Fi, svarstider, NAT, DNS och säkerhet – utan hastighetstest.', 'About 15 seconds: Wi-Fi, response times, NAT, DNS and security – without the speed test.'}" />
+                    <Button x:Name="RunButton" Content="{l:T 'Starta diagnos', 'Start diagnosis'}" Style="{StaticResource PrimaryButton}" Click="Run_Click" />
                 </StackPanel>
             </Grid>
 
@@ -36,20 +37,20 @@
                             <ctl:ScoreRing x:Name="Ring" />
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                                 <TextBlock x:Name="ScoreText" Text="–" FontSize="38" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                                <TextBlock Text="av 100" Style="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,-4,0,0" />
+                                <TextBlock Text="{l:T 'av 100', 'out of 100'}" Style="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,-4,0,0" />
                             </StackPanel>
                         </Grid>
                         <StackPanel VerticalAlignment="Center" Margin="18,0,0,0" Width="130">
-                            <TextBlock Text="NÄTVERKSBETYG" Style="{StaticResource Label}" />
-                            <TextBlock x:Name="VerdictText" Text="Inte mätt" Style="{StaticResource H2}" FontSize="17" TextWrapping="Wrap" Margin="0,6,0,0" />
+                            <TextBlock Text="{l:T 'NÄTVERKSBETYG', 'NETWORK SCORE'}" Style="{StaticResource Label}" />
+                            <TextBlock x:Name="VerdictText" Text="{l:T 'Inte mätt', 'Not measured'}" Style="{StaticResource H2}" FontSize="17" TextWrapping="Wrap" Margin="0,6,0,0" />
                             <TextBlock x:Name="WhenText" Text="" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="2" Style="{StaticResource Card}">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="FLASKHALS" Style="{StaticResource Label}" /><ctl:InfoDot Term="Flaskhals" /></StackPanel>
-                        <TextBlock x:Name="BottleneckText" Text="Tryck på Starta diagnos. Mätningen tar cirka 30 sekunder (10 utan hastighetstest)."
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="{l:T 'FLASKHALS', 'BOTTLENECK'}" Style="{StaticResource Label}" /><ctl:InfoDot Term="Flaskhals" /></StackPanel>
+                        <TextBlock x:Name="BottleneckText" Text="{l:T 'Tryck på Starta diagnos. Mätningen tar cirka 30 sekunder (10 utan hastighetstest).', 'Click Start diagnosis. The measurement takes about 30 seconds (10 without the speed test).'}"
                                    Style="{StaticResource H2}" FontSize="16" FontWeight="Normal" TextWrapping="Wrap" Margin="0,8,0,0" />
                         <StackPanel x:Name="ProgressPanel" Visibility="Collapsed" Margin="0,14,0,0">
                             <TextBlock x:Name="StepText" Text="" Style="{StaticResource Muted}" />
@@ -60,15 +61,15 @@
             </Grid>
 
             <!-- Kedjan -->
-            <TextBlock Text="Vägen ut på internet" Style="{StaticResource H2}" FontSize="17" Margin="0,26,0,12" />
+            <TextBlock Text="{l:T 'Vägen ut på internet', 'The way out to the internet'}" Style="{StaticResource H2}" FontSize="17" Margin="0,26,0,12" />
             <Grid x:Name="ChainGrid" />
 
             <!-- Fynd -->
             <Grid Margin="0,26,0,12">
-                <TextBlock Text="Fynd och förslag" Style="{StaticResource H2}" FontSize="17" VerticalAlignment="Center" />
+                <TextBlock Text="{l:T 'Fynd och förslag', 'Findings and suggestions'}" Style="{StaticResource H2}" FontSize="17" VerticalAlignment="Center" />
                 <TextBlock x:Name="FindingCount" Text="" Style="{StaticResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" />
             </Grid>
-            <TextBlock x:Name="NoFindings" Text="Inga resultat ännu." Style="{StaticResource Muted}" />
+            <TextBlock x:Name="NoFindings" Text="{l:T 'Inga resultat ännu.', 'No results yet.'}" Style="{StaticResource Muted}" />
             <ItemsControl x:Name="Findings">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
@@ -125,7 +126,7 @@
             <!-- Historik -->
             <StackPanel x:Name="HistoryPanel" Visibility="Collapsed">
                 <Grid Margin="0,26,0,12">
-                    <TextBlock x:Name="HistoryHeading" Text="Tidigare mätningar på det här nätet" Style="{StaticResource H2}" FontSize="17" VerticalAlignment="Center" />
+                    <TextBlock x:Name="HistoryHeading" Text="{l:T 'Tidigare mätningar på det här nätet', 'Earlier measurements on this network'}" Style="{StaticResource H2}" FontSize="17" VerticalAlignment="Center" />
                     <TextBlock x:Name="HistoryTrend" Text="" Style="{StaticResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                 </Grid>
                 <Border Style="{StaticResource Card}" Padding="16,12">
@@ -141,13 +142,13 @@
                                 <ColumnDefinition Width="80" />
                                 <ColumnDefinition Width="110" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="DATUM" Style="{StaticResource TableHeader}" />
-                            <TextBlock Grid.Column="1" Text="TYP" Style="{StaticResource TableHeader}" />
-                            <TextBlock Grid.Column="2" Text="BETYG" Style="{StaticResource TableHeader}" />
-                            <TextBlock Grid.Column="3" Text="NED / UPP" Style="{StaticResource TableHeader}" />
+                            <TextBlock Text="{l:T 'DATUM', 'DATE'}" Style="{StaticResource TableHeader}" />
+                            <TextBlock Grid.Column="1" Text="{l:T 'TYP', 'TYPE'}" Style="{StaticResource TableHeader}" />
+                            <TextBlock Grid.Column="2" Text="{l:T 'BETYG', 'SCORE'}" Style="{StaticResource TableHeader}" />
+                            <TextBlock Grid.Column="3" Text="{l:T 'NED / UPP', 'DOWN / UP'}" Style="{StaticResource TableHeader}" />
                             <TextBlock Grid.Column="4" Text="ROUTER" Style="{StaticResource TableHeader}" />
                             <TextBlock Grid.Column="5" Text="INTERNET" Style="{StaticResource TableHeader}" />
-                            <StackPanel Grid.Column="6" Orientation="Horizontal"><TextBlock Text="FÖRLUST" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="Paketförlust" /></StackPanel>
+                            <StackPanel Grid.Column="6" Orientation="Horizontal"><TextBlock Text="{l:T 'FÖRLUST', 'LOSS'}" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="Paketförlust" /></StackPanel>
                             <TextBlock Grid.Column="7" Text="SIGNAL" Style="{StaticResource TableHeader}" />
                         </Grid>
                         <ItemsControl x:Name="HistoryList">

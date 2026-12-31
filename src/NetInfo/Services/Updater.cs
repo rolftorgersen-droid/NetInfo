@@ -78,7 +78,7 @@ public static class Updater
                 last = ex;
             }
         }
-        throw new InvalidOperationException("Ingen versionsinformation kunde hämtas. " + (last?.Message ?? ""));
+        throw new InvalidOperationException(L.T("Ingen versionsinformation kunde hämtas. ", "No version information could be downloaded. ") + (last?.Message ?? ""));
     }
 
     private static async Task<UpdateInfo?> CheckSourceAsync(string source, CancellationToken ct)
@@ -86,7 +86,7 @@ public static class Updater
         using var http = CreateClient(TimeSpan.FromSeconds(20));
         using var resp = await http.GetAsync(source + (source.Contains('?') ? "&" : "?") + "t=" + DateTime.UtcNow.Ticks, ct);
         if (resp.StatusCode == System.Net.HttpStatusCode.NotFound)
-            throw new InvalidOperationException("Versionsfilen finns inte (än).");
+            throw new InvalidOperationException(L.T("Versionsfilen finns inte (än).", "The version file does not exist (yet)."));
         resp.EnsureSuccessStatusCode();
         using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
         var root = doc.RootElement;
@@ -113,7 +113,8 @@ public static class Updater
             {
                 Version = (tag.GetString() ?? "").TrimStart('v'),
                 DownloadUrl = url,
-                Notes = root.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "",
+                // Texten på GitHub är bara på svenska.
+                Notes = !L.IsEnglish && root.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "",
                 PageUrl = root.TryGetProperty("html_url", out var h) ? h.GetString() ?? "" : "",
             };
         }
@@ -124,8 +125,9 @@ public static class Updater
             {
                 Version = root.GetProperty("version").GetString() ?? "",
                 DownloadUrl = root.GetProperty("url").GetString() ?? "",
-                Notes = root.TryGetProperty("notes", out var n) ? n.GetString() ?? "" : "",
-                PageUrl = root.TryGetProperty("page", out var pg) ? pg.GetString() ?? "" : "",
+                // Nyheterna och sidan finns på båda språken i versionsfilen ("notes_en" och "page_en").
+                Notes = root.TryGetProperty(L.T("notes", "notes_en"), out var n) ? n.GetString() ?? "" : "",
+                PageUrl = root.TryGetProperty(L.T("page", "page_en"), out var pg) ? pg.GetString() ?? "" : "",
             };
         }
 
@@ -160,8 +162,8 @@ public static class Updater
                     sw.Restart();
                     var mb = read / 1048576.0;
                     progress.Report(total > 0
-                        ? (read / (double)total, $"Laddar ner … {mb:0} av {total / 1048576.0:0} MB")
-                        : (0, $"Laddar ner … {mb:0} MB"));
+                        ? (read / (double)total, L.T($"Laddar ner … {mb:0} av {total / 1048576.0:0} MB", $"Downloading … {mb:0} of {total / 1048576.0:0} MB"))
+                        : (0, L.T($"Laddar ner … {mb:0} MB", $"Downloading … {mb:0} MB")));
                 }
             }
         }
@@ -172,9 +174,9 @@ public static class Updater
         if (new FileInfo(file).Length < 1_000_000 || head[0] != (byte)'M' || head[1] != (byte)'Z')
         {
             File.Delete(file);
-            throw new InvalidOperationException("Filen som laddades ner är inte en installationsfil.");
+            throw new InvalidOperationException(L.T("Filen som laddades ner är inte en installationsfil.", "The downloaded file is not an installer."));
         }
-        progress.Report((1, "Klart"));
+        progress.Report((1, L.T("Klart", "Done")));
         return file;
     }
 

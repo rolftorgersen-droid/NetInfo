@@ -11,7 +11,7 @@ namespace NetInfo.Services;
 /// </summary>
 public static class OutageReportHtml
 {
-    private static readonly CultureInfo Sv = CultureInfo.GetCultureInfo("sv-SE");
+    private static CultureInfo Culture => L.Culture;
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
     public static string Build(OutageSession s)
@@ -23,16 +23,16 @@ public static class OutageReportHtml
         var (title, text, level) = OutageMonitor.Conclusion(s);
         string color = level switch { 0 => "#059669", 1 => "#d97706", _ => "#dc2626" };
         int outages = events.Count(e => e.IsOutage);
-        string Pct(int lost) => s.Samples == 0 ? "–" : (100.0 * (s.Samples - lost) / s.Samples).ToString("0.#", Sv) + " %";
+        string Pct(int lost) => s.Samples == 0 ? "–" : (100.0 * (s.Samples - lost) / s.Samples).ToString("0.#", Culture) + " %";
 
         var sb = new StringBuilder();
         sb.Append($$"""
 <!doctype html>
-<html lang="sv">
+<html lang="{{L.T("sv", "en")}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NetInfo – avbrottslogg {{s.Start.ToString("yyyy-MM-dd HH:mm", Sv)}}</title>
+<title>NetInfo – {{L.T("avbrottslogg", "outage log")}} {{s.Start.ToString("yyyy-MM-dd HH:mm", Culture)}}</title>
 <style>
   :root { --text:#0f172a; --muted:#475569; --line:#e2e8f0; --bg:#f8fafc; --card:#fff;
           --good:#059669; --warn:#d97706; --bad:#dc2626; --accent:#7c6cf0; --accent2:#5b8def; }
@@ -66,48 +66,48 @@ public static class OutageReportHtml
 <body>
 <div class="wrap">
 <header>
-  <div><h1>Net<span>Info</span> – avbrottslogg</h1>
-  <div class="muted">{{E(s.Network)}} · {{(s.IsWifi ? "Wi-Fi" : "kabel")}}</div></div>
-  <div class="muted">{{E(s.Start.ToString("d MMMM yyyy 'kl.' HH:mm", Sv))}} – {{E(end.ToString(end.Date == s.Start.Date ? "HH:mm" : "d MMMM 'kl.' HH:mm", Sv))}}</div>
+  <div><h1>Net<span>Info</span> – {{L.T("avbrottslogg", "outage log")}}</h1>
+  <div class="muted">{{E(s.Network)}} · {{(s.IsWifi ? "Wi-Fi" : L.T("kabel", "cable"))}}</div></div>
+  <div class="muted">{{E(s.Start.ToString(L.T("d MMMM yyyy 'kl.' HH:mm", "d MMMM yyyy 'at' HH:mm"), Culture))}} – {{E(end.ToString(end.Date == s.Start.Date ? "HH:mm" : L.T("d MMMM 'kl.' HH:mm", "d MMMM 'at' HH:mm"), Culture))}}</div>
 </header>
 
 <div class="tiles">
-  <div class="tile"><div class="t">Bevakad tid</div><div class="v">{{E(OutageMonitor.Format(s.Length))}}</div></div>
-  <div class="tile"><div class="t">Avbrott</div><div class="v" style="color:{{(outages > 0 ? "var(--bad)" : "var(--good)")}}">{{outages}}</div></div>
-  <div class="tile"><div class="t">Routern svarade</div><div class="v">{{Pct(s.RouterLost)}}</div></div>
-  <div class="tile"><div class="t">Internet svarade</div><div class="v">{{Pct(s.InternetLost)}}</div></div>
+  <div class="tile"><div class="t">{{L.T("Bevakad tid", "Monitored time")}}</div><div class="v">{{E(OutageMonitor.Format(s.Length))}}</div></div>
+  <div class="tile"><div class="t">{{L.T("Avbrott", "Outages")}}</div><div class="v" style="color:{{(outages > 0 ? "var(--bad)" : "var(--good)")}}">{{outages}}</div></div>
+  <div class="tile"><div class="t">{{L.T("Routern svarade", "Router responded")}}</div><div class="v">{{Pct(s.RouterLost)}}</div></div>
+  <div class="tile"><div class="t">{{L.T("Internet svarade", "Internet responded")}}</div><div class="v">{{Pct(s.InternetLost)}}</div></div>
 </div>
 
 <div class="card verdict"><b>{{E(title)}}</b><p>{{E(text)}}</p></div>
 
-<h2>Svarstid per minut</h2>
+<h2>{{L.T("Svarstid per minut", "Response time per minute")}}</h2>
 <div class="card">
 {{Chart(minutes, events, s.Start, end)}}
 <div class="legend">
   <span><i style="background:var(--accent)"></i>Internet</span>
-  <span><i style="background:var(--accent2)"></i>Routern</span>
-  <span><i style="background:#e0445f;opacity:.45"></i>Avbrott</span>
-  <span><i style="background:#d08420;opacity:.4"></i>Långsamt</span>
+  <span><i style="background:var(--accent2)"></i>{{L.T("Routern", "Router")}}</span>
+  <span><i style="background:#e0445f;opacity:.45"></i>{{L.T("Avbrott", "Outage")}}</span>
+  <span><i style="background:#d08420;opacity:.4"></i>{{L.T("Långsamt", "Slow")}}</span>
 </div>
-<p class="muted" style="margin:8px 0 0;font-size:13px">Lägre är bättre. Till routern ska det ta under 10 ms. Ut på internet är 10–40 ms normalt; över 150 ms märks det i spel och videosamtal.</p>
+<p class="muted" style="margin:8px 0 0;font-size:13px">{{L.T("Lägre är bättre. Till routern ska det ta under 10 ms. Ut på internet är 10–40 ms normalt; över 150 ms märks det i spel och videosamtal.", "Lower is better. To the router it should take less than 10 ms. Out on the internet, 10–40 ms is normal; above 150 ms it is noticeable in games and video calls.")}}</p>
 </div>
 
-<h2>Händelser</h2>
+<h2>{{L.T("Händelser", "Events")}}</h2>
 """);
 
         if (events.Count == 0)
         {
-            sb.Append("<div class=\"card muted\">Inga avbrott och inga perioder med hög svarstid under bevakningen.</div>\n");
+            sb.Append(L.T("<div class=\"card muted\">Inga avbrott och inga perioder med hög svarstid under bevakningen.</div>\n", "<div class=\"card muted\">No outages and no periods with a high response time during the monitoring.</div>\n"));
         }
         else
         {
-            sb.Append("<table><tr><th>Start</th><th>Slut</th><th>Längd</th><th>Vad</th><th>Var låg felet?</th></tr>\n");
+            sb.Append(L.T("<table><tr><th>Start</th><th>Slut</th><th>Längd</th><th>Vad</th><th>Var låg felet?</th></tr>\n", "<table><tr><th>Start</th><th>End</th><th>Length</th><th>What</th><th>Where was the fault?</th></tr>\n"));
             foreach (var e in events)
             {
                 string fmt = e.Start.Date == s.Start.Date ? "HH:mm:ss" : "d MMM HH:mm:ss";
-                string what = e.IsOutage ? "Avbrott" : e.WorstMs is { } w ? $"Långsamt ({w:0} ms)" : "Långsamt";
+                string what = e.IsOutage ? L.T("Avbrott", "Outage") : e.WorstMs is { } w ? L.T($"Långsamt ({w:0} ms)", $"Slow ({w:0} ms)") : L.T("Långsamt", "Slow");
                 string where = OutageMonitor.WhereText(e.Where, s.IsWifi) + (e.Rssi is { } r ? $" · signal {r} dBm" : "");
-                sb.Append($"<tr><td>{E(e.Start.ToString(fmt, Sv))}</td><td>{E(e.End.ToString("HH:mm:ss", Sv))}</td>" +
+                sb.Append($"<tr><td>{E(e.Start.ToString(fmt, Culture))}</td><td>{E(e.End.ToString("HH:mm:ss", Culture))}</td>" +
                           $"<td>{E(OutageMonitor.Format(e.Duration))}</td>" +
                           $"<td><span class=\"dot\" style=\"background:{(e.IsOutage ? "var(--bad)" : "var(--warn)")}\"></span>{E(what)}</td>" +
                           $"<td>{E(where)}</td></tr>\n");
@@ -117,20 +117,26 @@ public static class OutageReportHtml
 
         sb.Append($$"""
 
-<h2>Så mättes det</h2>
+<h2>{{L.T("Så mättes det", "How it was measured")}}</h2>
 <div class="card muted" style="font-size:14px">
-Var {{OutageMonitor.IntervalMs / 1000}}:e sekund skickades ett ping till routern och till två adresser på internet (Cloudflare 1.1.1.1 och Google 8.8.8.8) – svarade någon av dem räknades internet som uppe.
-Totalt {{s.Samples.ToString("N0", Sv)}} prov. Ett avbrott räknas när två prov i rad blir utan svar (cirka 4 sekunder).
-Svarade routern men inte internet låg felet utanför hemmet; svarade inte heller routern låg felet i Wi-Fi, kabeln eller routern.
+{{HowMeasured(s)}}
 </div>
 
-<footer>Skapad med NetInfo {{E(AppInfo.DisplayVersion)}} · {{DateTime.Now.ToString("yyyy-MM-dd HH:mm", Sv)}} · rolfit.se/program/netinfo</footer>
+<footer>{{L.T("Skapad med", "Created with")}} NetInfo {{E(AppInfo.DisplayVersion)}} · {{DateTime.Now.ToString("yyyy-MM-dd HH:mm", Culture)}} · {{L.T("rolfit.se/program/netinfo", "rolfit.se/program/netinfo/en.html")}}</footer>
 </div>
 </body>
 </html>
 """);
         return sb.ToString();
     }
+
+    private static string HowMeasured(OutageSession s) => L.T(
+        $"Var {OutageMonitor.IntervalMs / 1000}:e sekund skickades ett ping till routern och till två adresser på internet (Cloudflare 1.1.1.1 och Google 8.8.8.8) – svarade någon av dem räknades internet som uppe.\n" +
+        $"Totalt {s.Samples.ToString("N0", Culture)} prov. Ett avbrott räknas när två prov i rad blir utan svar (cirka 4 sekunder).\n" +
+        "Svarade routern men inte internet låg felet utanför hemmet; svarade inte heller routern låg felet i Wi-Fi, kabeln eller routern.",
+        $"Every {OutageMonitor.IntervalMs / 1000} seconds, a ping was sent to the router and to two addresses on the internet (Cloudflare 1.1.1.1 and Google 8.8.8.8) – if either of them responded, the internet was counted as up.\n" +
+        $"{s.Samples.ToString("N0", Culture)} probes in total. An outage is counted when two probes in a row get no response (about 4 seconds).\n" +
+        "If the router responded but not the internet, the fault was outside the home; if the router did not respond either, the fault was in the Wi-Fi, the cable or the router.");
 
     /// <summary>Grafen som SVG: samma innehåll som i programmet.</summary>
     private static string Chart(List<OutageMinute> minutes, List<OutageEvent> events, DateTime from, DateTime to)
@@ -173,7 +179,7 @@ Svarade routern men inte internet låg felet utanför hemmet; svarade inte helle
         sb.Append($"<path d=\"{Path(m => m.RouterMs)}\" fill=\"none\" stroke=\"#5b8def\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/>");
         sb.Append($"<path d=\"{Path(m => m.InternetMs)}\" fill=\"none\" stroke=\"#7c6cf0\" stroke-width=\"2.2\" stroke-linejoin=\"round\"/>");
 
-        string Fmt(DateTime t) => span > 20 * 3600 ? t.ToString("ddd HH:mm", Sv) : t.ToString("HH:mm", Sv);
+        string Fmt(DateTime t) => span > 20 * 3600 ? t.ToString("ddd HH:mm", Culture) : t.ToString("HH:mm", Culture);
         sb.Append($"<text x=\"{N(L)}\" y=\"{N(H - 6)}\">{Fmt(from)}</text>");
         sb.Append($"<text x=\"{N(L + pw / 2)}\" y=\"{N(H - 6)}\" text-anchor=\"middle\">{Fmt(from.AddSeconds(span / 2))}</text>");
         sb.Append($"<text x=\"{N(L + pw)}\" y=\"{N(H - 6)}\" text-anchor=\"end\">{Fmt(to)}</text>");

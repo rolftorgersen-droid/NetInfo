@@ -143,9 +143,9 @@ public static class ChannelAnalyzer
 
     public static string LoadText(double load) => load switch
     {
-        < 15 => "Ledig",
-        < 40 => "Måttlig",
-        < 70 => "Trång",
-        _ => "Mycket trång",
+        < 15 => L.T("Ledig", "Free"),
+        < 40 => L.T("Måttlig", "Moderate"),
+        < 70 => L.T("Trång", "Crowded"),
+        _ => L.T("Mycket trång", "Very crowded"),
     };
 }

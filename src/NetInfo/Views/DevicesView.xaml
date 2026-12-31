@@ -1,24 +1,25 @@
 <UserControl x:Class="NetInfo.Views.DevicesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:NetInfo"
              xmlns:ctl="clr-namespace:NetInfo.Controls">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="34,30,34,34">
 
             <Grid Margin="0,0,0,18">
                 <StackPanel>
-                    <TextBlock Text="Enheter i nätet" Style="{StaticResource H1}" />
-                    <TextBlock x:Name="RangeText" Text="Hittar datorer, mobiler, skrivare, TV-apparater och annat som är anslutet till samma nätverk som du." Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                    <TextBlock Text="{l:T 'Enheter i nätet', 'Devices'}" Style="{StaticResource H1}" />
+                    <TextBlock x:Name="RangeText" Text="{l:T 'Hittar datorer, mobiler, skrivare, TV-apparater och annat som är anslutet till samma nätverk som du.', 'Finds computers, phones, printers, TVs and other things connected to the same network as you.'}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button x:Name="CopyButton" Content="Kopiera lista" Click="Copy_Click" Margin="0,0,10,0" IsEnabled="False" />
-                    <Button x:Name="ScanButton" Content="Sök enheter" Style="{StaticResource PrimaryButton}" Click="Scan_Click" />
+                    <Button x:Name="CopyButton" Content="{l:T 'Kopiera lista', 'Copy list'}" Click="Copy_Click" Margin="0,0,10,0" IsEnabled="False" />
+                    <Button x:Name="ScanButton" Content="{l:T 'Sök enheter', 'Find devices'}" Style="{StaticResource PrimaryButton}" Click="Scan_Click" />
                 </StackPanel>
             </Grid>
 
             <WrapPanel Margin="0,0,0,14">
-                <CheckBox x:Name="IdentifyCheck" Content="Identifiera enhetstyp (kontrollerar vanliga portar)" IsChecked="True" Margin="0,0,22,0" />
-                <CheckBox x:Name="VendorCheck" Content="Slå upp okända tillverkare online (bara de första 6 tecknen i MAC skickas)" IsChecked="True" Click="VendorCheck_Click" />
+                <CheckBox x:Name="IdentifyCheck" Content="{l:T 'Identifiera enhetstyp (kontrollerar vanliga portar)', 'Identify device type (checks common ports)'}" IsChecked="True" Margin="0,0,22,0" />
+                <CheckBox x:Name="VendorCheck" Content="{l:T 'Slå upp okända tillverkare online (bara de första 6 tecknen i MAC skickas)', 'Look up unknown manufacturers online (only the first 6 characters of the MAC are sent)'}" IsChecked="True" Click="VendorCheck_Click" />
             </WrapPanel>
 
             <Border Style="{StaticResource Card}" x:Name="ProgressCard" Visibility="Collapsed" Margin="0,0,0,14">
@@ -34,7 +35,7 @@
             <UniformGrid Columns="3" Margin="-6,0,-6,8">
                 <Border Style="{StaticResource Card}" Margin="6">
                     <StackPanel>
-                        <TextBlock Text="ENHETER" Style="{StaticResource Label}" />
+                        <TextBlock Text="{l:T 'ENHETER', 'DEVICES'}" Style="{StaticResource Label}" />
                         <TextBlock x:Name="CountText" Text="–" Style="{StaticResource BigValue}" Margin="0,8,0,0" />
                         <TextBlock x:Name="CountSub" Text="" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                     </StackPanel>
@@ -48,7 +49,7 @@
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="6">
                     <StackPanel>
-                        <TextBlock Text="NÄT SOM SKANNAS" Style="{StaticResource Label}" />
+                        <TextBlock Text="{l:T 'NÄT SOM SKANNAS', 'NETWORK BEING SCANNED'}" Style="{StaticResource Label}" />
                         <TextBlock x:Name="NetText" Text="–" Style="{StaticResource H2}" FontSize="20" Margin="0,10,0,0" />
                         <TextBlock x:Name="NetSub" Text="" Style="{StaticResource Muted}" Margin="0,6,0,0" />
                     </StackPanel>
@@ -79,15 +80,15 @@
                             <ColumnDefinition Width="70" />
                             <ColumnDefinition Width="1.2*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="TYP" Style="{StaticResource TableHeader}" />
-                        <TextBlock Grid.Column="1" Text="NAMN" Style="{StaticResource TableHeader}" />
-                        <StackPanel Grid.Column="2" Orientation="Horizontal"><TextBlock Text="IP-ADRESS" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="IP-adress" /></StackPanel>
-                        <StackPanel Grid.Column="3" Orientation="Horizontal"><TextBlock Text="MAC-ADRESS" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="MAC-adress" /></StackPanel>
-                        <TextBlock Grid.Column="4" Text="TILLVERKARE" Style="{StaticResource TableHeader}" />
-                        <TextBlock Grid.Column="5" Text="SVAR" Style="{StaticResource TableHeader}" />
-                        <TextBlock Grid.Column="6" Text="TJÄNSTER" Style="{StaticResource TableHeader}" />
+                        <TextBlock Text="{l:T 'TYP', 'TYPE'}" Style="{StaticResource TableHeader}" />
+                        <TextBlock Grid.Column="1" Text="{l:T 'NAMN', 'NAME'}" Style="{StaticResource TableHeader}" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal"><TextBlock Text="{l:T 'IP-ADRESS', 'IP ADDRESS'}" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="IP-adress" /></StackPanel>
+                        <StackPanel Grid.Column="3" Orientation="Horizontal"><TextBlock Text="{l:T 'MAC-ADRESS', 'MAC ADDRESS'}" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="MAC-adress" /></StackPanel>
+                        <TextBlock Grid.Column="4" Text="{l:T 'TILLVERKARE', 'MANUFACTURER'}" Style="{StaticResource TableHeader}" />
+                        <TextBlock Grid.Column="5" Text="{l:T 'SVAR', 'RESPONSE'}" Style="{StaticResource TableHeader}" />
+                        <TextBlock Grid.Column="6" Text="{l:T 'TJÄNSTER', 'SERVICES'}" Style="{StaticResource TableHeader}" />
                     </Grid>
-                    <TextBlock x:Name="EmptyText" Text="Tryck på Sök enheter för att se vad som finns i nätverket." Style="{StaticResource Muted}" Margin="0,8" />
+                    <TextBlock x:Name="EmptyText" Text="{l:T 'Tryck på Sök enheter för att se vad som finns i nätverket.', 'Click Find devices to see what is on the network.'}" Style="{StaticResource Muted}" Margin="0,8" />
                     <ItemsControl x:Name="List">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -111,12 +112,12 @@
                                             <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Padding="6,4" VerticalAlignment="Top"
                                                     Content="&#xE70F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
                                                     Tag="{Binding}" Click="Rename_Click" Visibility="{Binding RenameVisibility}"
-                                                    ToolTip="Ge enheten ett eget namn (delas med NetLens, NatVakt och NetTester)" />
+                                                    ToolTip="{l:T 'Ge enheten ett eget namn (delas med NetLens, NatVakt och NetTester)', 'Give the device a custom name (shared with NetLens)'}" />
                                             <StackPanel>
                                                 <StackPanel Orientation="Horizontal">
                                                     <Border Style="{StaticResource Pill}" Background="{StaticResource GoodBrush}" Padding="6,1" Margin="0,0,6,0"
-                                                            VerticalAlignment="Center" Visibility="{Binding NewVisibility}" ToolTip="Fanns inte med vid förra sökningen i det här nätet">
-                                                        <TextBlock Text="NY" FontSize="10" FontWeight="Bold" Foreground="White" />
+                                                            VerticalAlignment="Center" Visibility="{Binding NewVisibility}" ToolTip="{l:T 'Fanns inte med vid förra sökningen i det här nätet', 'Was not found in the last scan of this network'}">
+                                                        <TextBlock Text="{l:T 'NY', 'NEW'}" FontSize="10" FontWeight="Bold" Foreground="White" />
                                                     </Border>
                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                                 </StackPanel>
@@ -125,7 +126,7 @@
                                         </DockPanel>
                                         <TextBlock Grid.Column="2" Style="{StaticResource Mono}" VerticalAlignment="Center">
                                             <Hyperlink NavigateUri="{Binding WebUri}" RequestNavigate="Link_RequestNavigate" Foreground="{StaticResource AccentBrush}"
-                                                       IsEnabled="{Binding HasWeb}" ToolTip="Öppna enhetens webbsida">
+                                                       IsEnabled="{Binding HasWeb}" ToolTip="{l:T 'Öppna enhetens webbsida', 'Open the device\'s web page'}">
                                                 <Run Text="{Binding Ip, Mode=OneWay}" />
                                             </Hyperlink>
                                         </TextBlock>
@@ -142,7 +143,7 @@
             </Border>
 
             <TextBlock Style="{StaticResource Muted}" Margin="2,10,0,0"
-                       Text="Namn hämtas från routern (DNS), Windows-namn (NetBIOS), Bonjour/mDNS och UPnP. Tryck på pennan för att ge en enhet ett eget namn – namnet syns även i NetLens, NatVakt och NetTester. Enheter som sover kan saknas. Mobiler med &quot;privat Wi-Fi-adress&quot; visar en slumpad MAC-adress och kan därför inte kopplas till en tillverkare." />
+                       Text="{l:T 'Namn hämtas från routern (DNS), Windows-namn (NetBIOS), Bonjour/mDNS och UPnP. Tryck på pennan för att ge en enhet ett eget namn – namnet syns även i NetLens, NatVakt och NetTester. Enheter som sover kan saknas. Mobiler med &quot;privat Wi-Fi-adress&quot; visar en slumpad MAC-adress och kan därför inte kopplas till en tillverkare.', 'Names come from the router (DNS), Windows names (NetBIOS), Bonjour/mDNS and UPnP. Click the pen to give a device a custom name – the name is also shown in NetLens. Devices that are asleep may be missing. Phones with a &quot;private Wi-Fi address&quot; show a random MAC address and therefore cannot be linked to a manufacturer.'}" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

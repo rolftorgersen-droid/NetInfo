@@ -24,17 +24,17 @@ public static class LocalSpeedService
     /// <summary>Kontrollerar att mappen finns och går att skriva i. Returnerar ett felmeddelande, eller null om allt är bra.</summary>
     public static string? Validate(string folder)
     {
-        if (string.IsNullOrWhiteSpace(folder)) return "Ange en mapp, t.ex. \\\\nas\\public.";
+        if (string.IsNullOrWhiteSpace(folder)) return L.T("Ange en mapp, t.ex. \\\\nas\\public.", "Enter a folder, for example \\\\nas\\public.");
         try
         {
-            if (!Directory.Exists(folder)) return "Mappen hittades inte. Kontrollera namnet och att NAS:en är igång.";
+            if (!Directory.Exists(folder)) return L.T("Mappen hittades inte. Kontrollera namnet och att NAS:en är igång.", "The folder was not found. Check the name and that the NAS is running.");
             var probe = Path.Combine(folder, $"netinfo-prov-{Guid.NewGuid():N}.tmp");
             File.WriteAllBytes(probe, [1]);
             File.Delete(probe);
             return null;
         }
-        catch (UnauthorizedAccessException) { return "NetInfo får inte skriva i mappen. Välj en mapp där ditt konto har skrivrätt."; }
-        catch (Exception ex) { return $"Mappen gick inte att använda: {ex.Message}"; }
+        catch (UnauthorizedAccessException) { return L.T("NetInfo får inte skriva i mappen. Välj en mapp där ditt konto har skrivrätt.", "NetInfo is not allowed to write to the folder. Choose a folder where your account has write access."); }
+        catch (Exception ex) { return L.T($"Mappen gick inte att använda: {ex.Message}", $"The folder could not be used: {ex.Message}"); }
     }
 
     /// <summary>Kör testet: först uppladdning, sedan nedladdning, högst <paramref name="seconds"/> sekunder per riktning.</summary>
@@ -47,16 +47,16 @@ public static class LocalSpeedService
             {
                 try
                 {
-                    progress?.Report("Uppladdning till NAS…");
+                    progress?.Report(L.T("Uppladdning till NAS…", "Uploading to the NAS…"));
                     var (up, written) = Write(path, seconds, NoBuffering | FileOptions.WriteThrough, ct);
-                    progress?.Report("Nedladdning från NAS…");
+                    progress?.Report(L.T("Nedladdning från NAS…", "Downloading from the NAS…"));
                     var down = Read(path, written, seconds, NoBuffering, ct);
                     return new LocalSpeedResult(down, up, true);
                 }
                 catch (Exception ex) when (ex is IOException or ArgumentException or NotSupportedException && !ct.IsCancellationRequested)
                 {
                     // Vissa enheter klarar inte okachad åtkomst. Mät ändå – men läsningen kan då delvis komma från cachen.
-                    progress?.Report("Mäter med vanlig filåtkomst…");
+                    progress?.Report(L.T("Mäter med vanlig filåtkomst…", "Measuring with normal file access…"));
                     var (up, written) = Write(path, seconds, FileOptions.WriteThrough, ct);
                     var down = Read(path, written, seconds, FileOptions.None, ct);
                     return new LocalSpeedResult(down, up, false);

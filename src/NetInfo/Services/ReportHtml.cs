@@ -11,7 +11,7 @@ namespace NetInfo.Services;
 /// </summary>
 public static class ReportHtml
 {
-    private static readonly CultureInfo Sv = CultureInfo.GetCultureInfo("sv-SE");
+    private static CultureInfo Culture => L.Culture;
 
     public static string Build(DiagnosisResult r)
     {
@@ -21,11 +21,11 @@ public static class ReportHtml
         var sb = new StringBuilder();
         sb.Append($$"""
 <!doctype html>
-<html lang="sv">
+<html lang="{{L.T("sv", "en")}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NetInfo – nätverksrapport {{r.When.ToString("yyyy-MM-dd HH:mm", Sv)}}</title>
+<title>NetInfo – {{L.T("nätverksrapport", "network report")}} {{r.When.ToString("yyyy-MM-dd HH:mm", Culture)}}</title>
 <style>
   :root { --text:#0f172a; --muted:#475569; --line:#e2e8f0; --bg:#f8fafc; --card:#fff;
           --good:#059669; --info:#0891b2; --warn:#d97706; --bad:#dc2626; }
@@ -66,25 +66,25 @@ public static class ReportHtml
 <body>
 <div class="wrap">
 <header>
-  <div><h1>Net<span>Info</span> – nätverksrapport</h1>
-  <div class="muted">{{E(r.Facts.FirstOrDefault(f => f.Label == "Nätverk").Value)}}</div></div>
-  <div class="muted">{{r.When.ToString("d MMMM yyyy 'kl.' HH:mm", Sv)}}</div>
+  <div><h1>Net<span>Info</span> – {{L.T("nätverksrapport", "network report")}}</h1>
+  <div class="muted">{{E(r.Facts.FirstOrDefault(f => f.Label == DiagnosisService.NetworkLabel).Value)}}</div></div>
+  <div class="muted">{{r.When.ToString(L.T("d MMMM yyyy 'kl.' HH:mm", "d MMMM yyyy 'at' HH:mm"), Culture)}}</div>
 </header>
 <div class="top">
-  <div class="card score"><b>{{r.Score}}</b><span class="muted">av 100</span><div style="margin-top:6px;font-weight:600">{{E(r.Verdict)}}</div></div>
-  <div class="card"><div class="muted" style="font-size:12px;font-weight:700;text-transform:uppercase">Flaskhals</div><div style="font-size:16px;margin-top:6px">{{E(r.Bottleneck)}}</div></div>
+  <div class="card score"><b>{{r.Score}}</b><span class="muted">{{L.T("av 100", "out of 100")}}</span><div style="margin-top:6px;font-weight:600">{{E(r.Verdict)}}</div></div>
+  <div class="card"><div class="muted" style="font-size:12px;font-weight:700;text-transform:uppercase">{{L.T("Flaskhals", "Bottleneck")}}</div><div style="font-size:16px;margin-top:6px">{{E(r.Bottleneck)}}</div></div>
 </div>
 """);
 
         if (r.Segments.Count > 0)
         {
-            sb.Append("<h2>Vägen ut på internet</h2><div class=\"chain\">");
+            sb.Append(L.T("<h2>Vägen ut på internet</h2><div class=\"chain\">", "<h2>The way out to the internet</h2><div class=\"chain\">"));
             foreach (var s in r.Segments)
-                sb.Append($"<div class=\"seg {s.Status}{(s.IsBottleneck ? " bn" : "")}\"><div class=\"t\">{E(s.Title)}{(s.IsBottleneck ? " · flaskhals" : "")}</div><div class=\"v\">{E(s.Value)}</div><div class=\"muted\">{E(s.Sub)}</div></div>");
+                sb.Append(L.T($"<div class=\"seg {s.Status}{(s.IsBottleneck ? " bn" : "")}\"><div class=\"t\">{E(s.Title)}{(s.IsBottleneck ? " · flaskhals" : "")}</div><div class=\"v\">{E(s.Value)}</div><div class=\"muted\">{E(s.Sub)}</div></div>", $"<div class=\"seg {s.Status}{(s.IsBottleneck ? " bn" : "")}\"><div class=\"t\">{E(s.Title)}{(s.IsBottleneck ? " · bottleneck" : "")}</div><div class=\"v\">{E(s.Value)}</div><div class=\"muted\">{E(s.Sub)}</div></div>"));
             sb.Append("</div>");
         }
 
-        sb.Append("<h2>Fynd och förslag</h2>");
+        sb.Append(L.T("<h2>Fynd och förslag</h2>", "<h2>Findings and suggestions</h2>"));
         foreach (var f in r.Findings)
         {
             sb.Append($"<div class=\"f {f.Severity}\"><span class=\"a\">{E(f.Area)}</span><b>{E(f.Title)}</b><p>{E(f.Detail)}</p>");
@@ -92,7 +92,7 @@ public static class ReportHtml
             sb.Append("</div>");
         }
 
-        sb.Append("<h2>Mätvärden</h2><table>");
+        sb.Append(L.T("<h2>Mätvärden</h2><table>", "<h2>Measurements</h2><table>"));
         foreach (var (label, value) in r.Facts)
             sb.Append($"<tr><td>{E(label)}</td><td>{E(value)}</td></tr>");
         sb.Append("</table>");
@@ -102,14 +102,14 @@ public static class ReportHtml
             var past = HistoryStore.ForNetwork(h.NetworkKey).Where(e => e.When < r.When.AddSeconds(-5)).Take(10).ToList();
             if (past.Count > 0)
             {
-                sb.Append("<h2>Tidigare mätningar på samma nät</h2><table><tr><th>Datum</th><th>Betyg</th><th>Ned/upp Mbit/s</th><th>Router</th><th>Internet</th><th>Signal</th></tr>");
+                sb.Append(L.T("<h2>Tidigare mätningar på samma nät</h2><table><tr><th>Datum</th><th>Betyg</th><th>Ned/upp Mbit/s</th><th>Router</th><th>Internet</th><th>Signal</th></tr>", "<h2>Earlier measurements on the same network</h2><table><tr><th>Date</th><th>Score</th><th>Down/up Mbit/s</th><th>Router</th><th>Internet</th><th>Signal</th></tr>"));
                 foreach (var e in past)
-                    sb.Append($"<tr><td>{e.When.ToString("yyyy-MM-dd HH:mm", Sv)}</td><td>{(e.SpeedOnly ? "–" : e.Score.ToString())}</td><td>{(e.DownMbps is null ? "–" : $"{Format.Mbps(e.DownMbps.Value)} / {Format.Mbps(e.UpMbps ?? 0)}")}</td><td>{Format.Ms(e.RouterMs)}</td><td>{Format.Ms(e.InternetMs)}</td><td>{(e.Rssi is null ? "–" : $"{e.Rssi} dBm")}</td></tr>");
+                    sb.Append($"<tr><td>{e.When.ToString("yyyy-MM-dd HH:mm", Culture)}</td><td>{(e.SpeedOnly ? "–" : e.Score.ToString())}</td><td>{(e.DownMbps is null ? "–" : $"{Format.Mbps(e.DownMbps.Value)} / {Format.Mbps(e.UpMbps ?? 0)}")}</td><td>{Format.Ms(e.RouterMs)}</td><td>{Format.Ms(e.InternetMs)}</td><td>{(e.Rssi is null ? "–" : $"{e.Rssi} dBm")}</td></tr>");
                 sb.Append("</table>");
             }
         }
 
-        sb.Append($"<footer>Skapad med NetInfo {E(AppInfo.Version)} · <a href=\"{AppInfo.DownloadPage}\">{AppInfo.DownloadPage}</a></footer></div></body></html>");
+        sb.Append(L.T($"<footer>Skapad med NetInfo {E(AppInfo.Version)} · <a href=\"{AppInfo.DownloadPage}\">{AppInfo.DownloadPage}</a></footer></div></body></html>", $"<footer>Created with NetInfo {E(AppInfo.Version)} · <a href=\"{AppInfo.DownloadPage}\">{AppInfo.DownloadPage}</a></footer></div></body></html>"));
         return sb.ToString();
     }
 }

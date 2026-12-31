@@ -25,6 +25,7 @@
   <!-- Ändringsloggen visas under "Nytt i den här versionen" på sidan Om NetInfo. -->
   <ItemGroup>
     <EmbeddedResource Include="..\..\CHANGELOG.md" LogicalName="CHANGELOG.md" />
+    <EmbeddedResource Include="..\..\CHANGELOG.en.md" LogicalName="CHANGELOG.en.md" />
   </ItemGroup>
 
   <!-- Tillverkarlistan skapas av tools/make_oui.py i bygget. Saknas den slås tillverkare upp online. -->

@@ -21,7 +21,7 @@ När du ansluter till ett nätverk kan NetInfo köra en diagnos som pekar ut fla
 | **Närliggande nät** | Alla Wi-Fi-nät som hörs, kanaldiagram och förslag på bästa kanal (2,4 / 5 / 6 GHz) |
 | **Nätverksverktyg** | Ping, traceroute, DNS-jämförelse, portkontroll, Wake-on-LAN, subnätsräknare |
 | **Avbrottslogg** | Bevakar anslutningen en kväll eller ett dygn, loggar avbrott och hög svarstid med klockslag och visar om felet ligger i Wi-Fi, routern eller hos operatören |
-| **Inställningar** | Uppdateringar, förslag vid nya nätverk, tillverkaruppslag, sparade mätningar |
+| **Inställningar** | Språk (svenska eller engelska), uppdateringar, förslag vid nya nätverk, tillverkaruppslag, sparade mätningar |
 | **Om NetInfo** | Version, nyheter och en sökbar ordlista. Samma förklaringar visas vid i-knapparna i programmet |
 
 ### Vad diagnosen kontrollerar

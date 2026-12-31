@@ -17,6 +17,9 @@ public sealed class AppSettings
     /// <summary>Version som användaren valt att hoppa över.</summary>
     public string SkippedVersion { get; set; } = "";
 
+    /// <summary>Språk: "sv", "en" eller tomt = samma som Windows (se L.cs).</summary>
+    public string Language { get; set; } = "";
+
     /// <summary>Utseende: "soft" = stilen Mjuk (ljus, standard), "dark" = mörkt.</summary>
     public string Theme { get; set; } = "soft";
 

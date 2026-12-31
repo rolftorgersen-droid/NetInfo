@@ -47,7 +47,7 @@ public sealed class InfoDot : TextBlock
         panel.Children.Add(new TextBlock { Text = t.Text, TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(new TextBlock
         {
-            Text = "Klicka för hela ordlistan",
+            Text = L.T("Klicka för hela ordlistan", "Click for the full glossary"),
             FontSize = 11,
             Opacity = 0.7,
             Margin = new Thickness(0, 6, 0, 0),

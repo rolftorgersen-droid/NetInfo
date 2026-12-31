@@ -49,21 +49,21 @@ public partial class SpeedView : UserControl
             {
                 double link = w.RxMbps > 0 ? Math.Min(w.TxMbps, w.RxMbps) : w.TxMbps;
                 return new LinkInfo($"Wi-Fi · {w.Ssid}",
-                    $"{w.Rssi} dBm ({WlanService.RssiText(w.Rssi).ToLowerInvariant()}) · {w.Band} · länk {Format.Mbps(w.TxMbps)} Mbit/s",
-                    link > 0 ? link * 0.65 : null, "Wi-Fi-länken", w); // verklig genomströmning ≈ 60–70 % av länkhastigheten
+                    L.T($"{w.Rssi} dBm ({WlanService.RssiText(w.Rssi).ToLowerInvariant()}) · {Format.Band(w.Band)} · länk {Format.Mbps(w.TxMbps)} Mbit/s", $"{w.Rssi} dBm ({WlanService.RssiText(w.Rssi).ToLowerInvariant()}) · {Format.Band(w.Band)} · link {Format.Mbps(w.TxMbps)} Mbit/s"),
+                    link > 0 ? link * 0.65 : null, L.T("Wi-Fi-länken", "the Wi-Fi link"), w); // verklig genomströmning ≈ 60–70 % av länkhastigheten
             }
-            return new LinkInfo("Wi-Fi", "Signal och länkhastighet döljs av Windows (platsåtkomst)", null, "Wi-Fi-länken", null);
+            return new LinkInfo("Wi-Fi", L.T("Signal och länkhastighet döljs av Windows (platsåtkomst)", "Signal and link speed are hidden by Windows (location access)"), null, L.T("Wi-Fi-länken", "the Wi-Fi link"), null);
         }
-        return new LinkInfo(primary.Type.StartsWith("Ethernet") ? "Kabel" : primary.Type,
-            $"Länkhastighet {Format.LinkSpeed(primary.SpeedBps)}",
-            primary.SpeedBps > 0 ? primary.SpeedBps / 1_000_000.0 * 0.94 : null, "kabeln/nätverksporten", null);
+        return new LinkInfo(primary.Type.StartsWith("Ethernet") ? L.T("Kabel", "Cable") : primary.Type,
+            L.T($"Länkhastighet {Format.LinkSpeed(primary.SpeedBps)}", $"Link speed {Format.LinkSpeed(primary.SpeedBps)}"),
+            primary.SpeedBps > 0 ? primary.SpeedBps / 1_000_000.0 * 0.94 : null, L.T("kabeln/nätverksporten", "the cable/network port"), null);
     }
 
     private async Task<LinkInfo?> ShowLinkAsync()
     {
         var link = await Task.Run(ReadLink);
-        LinkTitle.Text = link?.Title ?? "Inte ansluten";
-        LinkSub.Text = link?.Sub ?? "Inget nätverkskort med router hittades.";
+        LinkTitle.Text = link?.Title ?? L.T("Inte ansluten", "Not connected");
+        LinkSub.Text = link?.Sub ?? L.T("Inget nätverkskort med router hittades.", "No network adapter with a router was found.");
         return link;
     }
 
@@ -78,7 +78,7 @@ public partial class SpeedView : UserControl
         }
 
         _cts = new CancellationTokenSource();
-        StartButton.Content = "Avbryt";
+        StartButton.Content = L.T("Avbryt", "Cancel");
         PingValue.Text = DownValue.Text = UpValue.Text = "–";
         JitterValue.Text = "Jitter –";
         DownPeak.Text = UpPeak.Text = "";
@@ -102,20 +102,20 @@ public partial class SpeedView : UserControl
         }
         catch (OperationCanceledException)
         {
-            PhaseText.Text = "AVBRUTET";
+            PhaseText.Text = L.T("AVBRUTET", "CANCELED");
             SetMeter(0);
         }
         catch (Exception ex)
         {
-            PhaseText.Text = "FEL";
+            PhaseText.Text = L.T("FEL", "ERROR");
             SetMeter(0);
-            Verdict.Text = $"Testet kunde inte genomföras: {ex.Message}\nKontrollera att du är ansluten till internet.";
+            Verdict.Text = L.T($"Testet kunde inte genomföras: {ex.Message}\nKontrollera att du är ansluten till internet.", $"The test could not be completed: {ex.Message}\nCheck that you are connected to the internet.");
         }
         finally
         {
             _cts?.Dispose();
             _cts = null;
-            StartButton.Content = "Starta igen";
+            StartButton.Content = L.T("Starta igen", "Start again");
             TestProgress.Value = 0;
         }
     }
@@ -125,22 +125,22 @@ public partial class SpeedView : UserControl
         switch (p.Phase)
         {
             case SpeedPhase.Connecting:
-                PhaseText.Text = "ANSLUTER";
+                PhaseText.Text = L.T("ANSLUTER", "CONNECTING");
                 break;
             case SpeedPhase.Latency:
-                PhaseText.Text = "MÄTER PING";
+                PhaseText.Text = L.T("MÄTER PING", "MEASURING PING");
                 TestProgress.Value = p.Fraction * 0.1;
                 break;
             case SpeedPhase.Download:
                 if (Meter.Accent != DownBrush) Meter.Accent = DownBrush;
-                PhaseText.Text = "NEDLADDNING";
+                PhaseText.Text = L.T("NEDLADDNING", "DOWNLOAD");
                 TestProgress.Value = 0.1 + p.Fraction * 0.5;
                 SetMeter(p.Mbps);
                 DownValue.Text = Format.Mbps(p.Mbps);
                 break;
             case SpeedPhase.Upload:
                 if (Meter.Accent != UpBrush) Meter.Accent = UpBrush;
-                PhaseText.Text = "UPPLADDNING";
+                PhaseText.Text = L.T("UPPLADDNING", "UPLOAD");
                 TestProgress.Value = 0.6 + p.Fraction * 0.4;
                 SetMeter(p.Mbps);
                 UpValue.Text = Format.Mbps(p.Mbps);
@@ -153,15 +153,15 @@ public partial class SpeedView : UserControl
 
     private void ShowResult(SpeedResult r)
     {
-        PhaseText.Text = "KLART – SNITT NEDLADDNING";
+        PhaseText.Text = L.T("KLART – SNITT NEDLADDNING", "DONE – AVERAGE DOWNLOAD");
         Meter.Accent = DownBrush;
         SetMeter(r.DownloadMbps);
         PingValue.Text = r.PingMs < 10 ? r.PingMs.ToString("0.0") : r.PingMs.ToString("0");
         JitterValue.Text = $"Jitter {Format.Ms(r.JitterMs)}";
         DownValue.Text = Format.Mbps(r.DownloadMbps);
         UpValue.Text = Format.Mbps(r.UploadMbps);
-        DownPeak.Text = r.DownloadPeakMbps > 0 ? $"Snitt · topp {Format.Mbps(r.DownloadPeakMbps)} Mbit/s" : "Snitt";
-        UpPeak.Text = r.UploadPeakMbps > 0 ? $"Snitt · topp {Format.Mbps(r.UploadPeakMbps)} Mbit/s" : "Snitt";
+        DownPeak.Text = r.DownloadPeakMbps > 0 ? L.T($"Snitt · topp {Format.Mbps(r.DownloadPeakMbps)} Mbit/s", $"Average · peak {Format.Mbps(r.DownloadPeakMbps)} Mbit/s") : L.T("Snitt", "Average");
+        UpPeak.Text = r.UploadPeakMbps > 0 ? L.T($"Snitt · topp {Format.Mbps(r.UploadPeakMbps)} Mbit/s", $"Average · peak {Format.Mbps(r.UploadPeakMbps)} Mbit/s") : L.T("Snitt", "Average");
         ServerText.Text = r.Server is null ? "Cloudflare" : $"Cloudflare – {r.Server}";
         IspText.Text = string.Join("\n", new[] { r.Isp, r.PublicIp }.Where(s => !string.IsNullOrEmpty(s)));
         Verdict.Text = Describe(r);
@@ -173,25 +173,25 @@ public partial class SpeedView : UserControl
         var parts = new List<string>();
 
         if (r.DownloadPeakMbps > r.DownloadMbps * 1.4 && r.DownloadMbps > 0)
-            parts.Add($"Hastigheten varierade mycket under testet (bästa sekunden {Format.Mbps(r.DownloadPeakMbps)} Mbit/s, snitt {Format.Mbps(r.DownloadMbps)} Mbit/s). " +
-                      "Det tyder på en ojämn förbindelse – vanligt via VPN, på Wi-Fi med störningar eller när andra använder nätet samtidigt.");
+            parts.Add(L.T($"Hastigheten varierade mycket under testet (bästa sekunden {Format.Mbps(r.DownloadPeakMbps)} Mbit/s, snitt {Format.Mbps(r.DownloadMbps)} Mbit/s). ", $"The speed varied a lot during the test (best second {Format.Mbps(r.DownloadPeakMbps)} Mbit/s, average {Format.Mbps(r.DownloadMbps)} Mbit/s). ") +
+                      L.T("Det tyder på en ojämn förbindelse – vanligt via VPN, på Wi-Fi med störningar eller när andra använder nätet samtidigt.", "This suggests an uneven connection – common over a VPN, on Wi-Fi with interference or when others use the network at the same time."));
 
         if (link?.CapacityMbps is double cap)
         {
             if (r.DownloadMbps >= cap * 0.8)
             {
-                parts.Add($"{Cap(link.LinkName)} begränsar: den klarar ungefär {Format.Mbps(cap)} Mbit/s och du fick {Format.Mbps(r.DownloadMbps)} Mbit/s. " +
+                parts.Add(L.T($"{Cap(link.LinkName)} begränsar: den klarar ungefär {Format.Mbps(cap)} Mbit/s och du fick {Format.Mbps(r.DownloadMbps)} Mbit/s. ", $"{Cap(link.LinkName)} is the limit: it can handle about {Format.Mbps(cap)} Mbit/s and you got {Format.Mbps(r.DownloadMbps)} Mbit/s. ") +
                           (link.Wifi is not null
-                              ? "Abonnemanget räcker troligen till mer – gå närmare routern, använd 5 GHz eller koppla in datorn med kabel."
-                              : "Använd en Cat 5e/6-kabel och en gigabitport på routern/switchen."));
+                              ? L.T("Abonnemanget räcker troligen till mer – gå närmare routern, använd 5 GHz eller koppla in datorn med kabel.", "Your internet plan can probably deliver more – move closer to the router, use 5 GHz or connect the computer by cable.")
+                              : L.T("Använd en Cat 5e/6-kabel och en gigabitport på routern/switchen.", "Use a Cat 5e/6 cable and a gigabit port on the router/switch.")));
             }
             else if (link.Wifi is { Rssi: < -67 } w)
             {
-                parts.Add($"Wi-Fi-signalen är svag ({w.Rssi} dBm). Med bättre signal kan hastigheten bli högre – se Täckningskartan för var den är bäst.");
+                parts.Add(L.T($"Wi-Fi-signalen är svag ({w.Rssi} dBm). Med bättre signal kan hastigheten bli högre – se Täckningskartan för var den är bäst.", $"The Wi-Fi signal is weak ({w.Rssi} dBm). A better signal could give a higher speed – see the Coverage map for where it is best."));
             }
             else
             {
-                parts.Add($"{Cap(link.LinkName)} har marginal (klarar ungefär {Format.Mbps(cap)} Mbit/s), så det är troligen internetabonnemanget som sätter gränsen.");
+                parts.Add(L.T($"{Cap(link.LinkName)} har marginal (klarar ungefär {Format.Mbps(cap)} Mbit/s), så det är troligen internetabonnemanget som sätter gränsen.", $"{Cap(link.LinkName)} has headroom (can handle about {Format.Mbps(cap)} Mbit/s), so your internet plan is probably what sets the limit."));
             }
         }
 
@@ -205,10 +205,10 @@ public partial class SpeedView : UserControl
             bool otherIsp = !string.IsNullOrEmpty(r.Isp) && usualIsp is not null && usualIsp != r.Isp;
             if (otherIsp || NetworkInfoService.LooksLikeVpnProvider(r.Isp))
                 parts.Add((otherIsp
-                              ? $"Trafiken går ut via {r.Isp} i stället för {usualIsp} som brukar synas på det här nätet – troligen via VPN. "
-                              : $"Trafiken går ut via {r.Isp}, som ser ut som en VPN-tjänst. ") +
-                          "Då begränsas hastigheten ofta av routerns kryptering och VPN-serverns kapacitet, och mätservern kan ligga längre bort" +
-                          (r.Server is null ? "." : $" (nu {r.Server})."));
+                              ? L.T($"Trafiken går ut via {r.Isp} i stället för {usualIsp} som brukar synas på det här nätet – troligen via VPN. ", $"The traffic goes out via {r.Isp} instead of {usualIsp}, which is usually seen on this network – probably through a VPN. ")
+                              : L.T($"Trafiken går ut via {r.Isp}, som ser ut som en VPN-tjänst. ", $"The traffic goes out via {r.Isp}, which looks like a VPN service. ")) +
+                          L.T("Då begränsas hastigheten ofta av routerns kryptering och VPN-serverns kapacitet, och mätservern kan ligga längre bort", "The speed is then often limited by the router's encryption and the VPN server's capacity, and the test server may be further away") +
+                          (r.Server is null ? "." : L.T($" (nu {r.Server}).", $" (now {r.Server}).")));
 
             var earlier = all.Where(e => string.IsNullOrEmpty(r.Isp) || e.Isp is null || e.Isp == r.Isp).Take(10).ToList();
             if (earlier.Count >= 2)
@@ -217,10 +217,10 @@ public partial class SpeedView : UserControl
                 double diff = avg <= 0 ? 0 : (r.DownloadMbps - avg) / avg * 100;
                 string via = string.IsNullOrEmpty(r.Isp) ? id.Name : $"{id.Name} via {r.Isp}";
                 parts.Add(Math.Abs(diff) < 15
-                    ? $"Som vanligt på {via} (snitt {Format.Mbps(avg)} Mbit/s)."
+                    ? L.T($"Som vanligt på {via} (snitt {Format.Mbps(avg)} Mbit/s).", $"As usual on {via} (average {Format.Mbps(avg)} Mbit/s).")
                     : diff < 0
-                        ? $"{Math.Abs(diff):0} % långsammare än vanligt på {via} (snitt {Format.Mbps(avg)} Mbit/s). Kör en diagnos för att se var det tar stopp."
-                        : $"{diff:0} % snabbare än vanligt på {via} (snitt {Format.Mbps(avg)} Mbit/s).");
+                        ? L.T($"{Math.Abs(diff):0} % långsammare än vanligt på {via} (snitt {Format.Mbps(avg)} Mbit/s). Kör en diagnos för att se var det tar stopp.", $"{Math.Abs(diff):0} % slower than usual on {via} (average {Format.Mbps(avg)} Mbit/s). Run a diagnosis to see where the problem is.")
+                        : L.T($"{diff:0} % snabbare än vanligt på {via} (snitt {Format.Mbps(avg)} Mbit/s).", $"{diff:0} % faster than usual on {via} (average {Format.Mbps(avg)} Mbit/s)."));
             }
         }
 
@@ -230,7 +230,7 @@ public partial class SpeedView : UserControl
 
     private static void Save(SpeedResult r, LinkInfo? link, NetworkIdentity? id)
     {
-        var name = id?.Name ?? link?.Title ?? "Okänt nät";
+        var name = id?.Name ?? link?.Title ?? L.T("Okänt nät", "Unknown network");
         HistoryStore.Add(new HistoryEntry
         {
             When = r.When,
@@ -262,25 +262,25 @@ public partial class SpeedView : UserControl
     private static string Describe(SpeedResult r)
     {
         var uses = new List<string>();
-        if (r.DownloadMbps >= 25) uses.Add("4K-streaming");
-        else if (r.DownloadMbps >= 5) uses.Add("HD-streaming");
-        if (r.UploadMbps >= 3 && r.PingMs < 100) uses.Add("videosamtal");
-        if (r.PingMs < 40 && r.JitterMs < 15) uses.Add("onlinespel");
-        if (r.DownloadMbps >= 100) uses.Add("snabba nedladdningar av stora filer");
+        if (r.DownloadMbps >= 25) uses.Add(L.T("4K-streaming", "4K streaming"));
+        else if (r.DownloadMbps >= 5) uses.Add(L.T("HD-streaming", "HD streaming"));
+        if (r.UploadMbps >= 3 && r.PingMs < 100) uses.Add(L.T("videosamtal", "video calls"));
+        if (r.PingMs < 40 && r.JitterMs < 15) uses.Add(L.T("onlinespel", "online gaming"));
+        if (r.DownloadMbps >= 100) uses.Add(L.T("snabba nedladdningar av stora filer", "fast downloads of large files"));
 
         string level = r.DownloadMbps switch
         {
-            >= 500 => "Mycket snabb anslutning!",
-            >= 100 => "Snabb anslutning.",
-            >= 25 => "Bra anslutning.",
-            >= 5 => "Godkänd anslutning.",
-            _ => "Långsam anslutning.",
+            >= 500 => L.T("Mycket snabb anslutning!", "Very fast connection!"),
+            >= 100 => L.T("Snabb anslutning.", "Fast connection."),
+            >= 25 => L.T("Bra anslutning.", "Good connection."),
+            >= 5 => L.T("Godkänd anslutning.", "Acceptable connection."),
+            _ => L.T("Långsam anslutning.", "Slow connection."),
         };
-        return uses.Count == 0 ? level : $"{level} Räcker för {JoinSv(uses)}.";
+        return uses.Count == 0 ? level : L.T($"{level} Räcker för {JoinSv(uses)}.", $"{level} Good enough for {JoinSv(uses)}.");
     }
 
     private static string JoinSv(List<string> items) =>
-        items.Count == 1 ? items[0] : string.Join(", ", items.Take(items.Count - 1)) + " och " + items[^1];
+        items.Count == 1 ? items[0] : string.Join(", ", items.Take(items.Count - 1)) + L.T(" och ", " and ") + items[^1];
 
     private static string Cap(string s) => s.Length == 0 ? s : char.ToUpper(s[0]) + s[1..];
 
@@ -296,10 +296,10 @@ public partial class SpeedView : UserControl
             .ToDictionary(g => g.Key, g => NetworkInfoService.UsualIsp(g.Select(e => e.Isp)));
         foreach (var e in entries)
         {
-            string network = e.NetworkName + (e.Band is null ? "" : $" · {e.Band}") + (e.SpeedOnly ? "" : " · diagnos");
+            string network = e.NetworkName + (e.Band is null ? "" : $" · {Format.Band(e.Band)}") + (e.SpeedOnly ? "" : L.T(" · diagnos", " · diagnosis"));
             bool vpn = !string.IsNullOrEmpty(e.Isp)
                        && ((usual.TryGetValue(e.NetworkKey, out var u) && u is not null && u != e.Isp) || NetworkInfoService.LooksLikeVpnProvider(e.Isp));
-            string route = string.IsNullOrEmpty(e.Isp) ? "" : vpn ? $"{e.Isp} · troligen VPN" : e.Isp;
+            string route = string.IsNullOrEmpty(e.Isp) ? "" : vpn ? L.T($"{e.Isp} · troligen VPN", $"{e.Isp} · probably VPN") : e.Isp;
             _rows.Add(new HistoryRow(
                 e.When.ToString("yyyy-MM-dd HH:mm"),
                 Format.Ms(e.InternetMs),
@@ -315,7 +315,7 @@ public partial class SpeedView : UserControl
     private void ClearHistory_Click(object sender, RoutedEventArgs e)
     {
         if (!HistoryStore.All.Any(x => x.SpeedOnly)) return;
-        if (MessageBox.Show("Vill du radera alla sparade hastighetstester?\n\nDiagnoserna finns kvar.", "Rensa historik",
+        if (MessageBox.Show(L.T("Vill du radera alla sparade hastighetstester?\n\nDiagnoserna finns kvar.", "Do you want to delete all saved speed tests?\n\nThe diagnoses are kept."), L.T("Rensa historik", "Clear history"),
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         HistoryStore.RemoveAll(x => x.SpeedOnly);
         LoadHistory();

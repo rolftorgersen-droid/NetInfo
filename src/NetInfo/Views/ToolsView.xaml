@@ -1,12 +1,13 @@
 <UserControl x:Class="NetInfo.Views.ToolsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:NetInfo"
              xmlns:ctl="clr-namespace:NetInfo.Controls">
     <DockPanel Margin="34,30,34,34">
 
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,18">
-            <TextBlock Text="Nätverksverktyg" Style="{StaticResource H1}" />
-            <TextBlock Text="Ping, traceroute, DNS, portkontroll, Wake-on-LAN och subnätsräknare." Style="{StaticResource Muted}" Margin="0,4,0,0" />
+            <TextBlock Text="{l:T 'Nätverksverktyg', 'Network tools'}" Style="{StaticResource H1}" />
+            <TextBlock Text="{l:T 'Ping, traceroute, DNS, portkontroll, Wake-on-LAN och subnätsräknare.', 'Ping, traceroute, DNS, port check, Wake-on-LAN and subnet calculator.'}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
         </StackPanel>
 
         <Border DockPanel.Dock="Top" Style="{StaticResource SegmentBar}" Margin="0,0,0,16">
@@ -14,16 +15,16 @@
                 <RadioButton Style="{StaticResource Segment}" GroupName="Tool" Content="Ping" Tag="Ping" IsChecked="True" Checked="Tool_Checked" />
                 <RadioButton Style="{StaticResource Segment}" GroupName="Tool" Content="Traceroute" Tag="Trace" Checked="Tool_Checked" />
                 <RadioButton Style="{StaticResource Segment}" GroupName="Tool" Content="DNS" Tag="Dns" Checked="Tool_Checked" />
-                <RadioButton Style="{StaticResource Segment}" GroupName="Tool" Content="Portkontroll" Tag="Ports" Checked="Tool_Checked" />
+                <RadioButton Style="{StaticResource Segment}" GroupName="Tool" Content="{l:T 'Portkontroll', 'Port check'}" Tag="Ports" Checked="Tool_Checked" />
                 <RadioButton Style="{StaticResource Segment}" GroupName="Tool" Content="Wake-on-LAN" Tag="Wol" Checked="Tool_Checked" />
-                <RadioButton Style="{StaticResource Segment}" GroupName="Tool" Content="Subnät" Tag="Subnet" Checked="Tool_Checked" />
+                <RadioButton Style="{StaticResource Segment}" GroupName="Tool" Content="{l:T 'Subnät', 'Subnet'}" Tag="Subnet" Checked="Tool_Checked" />
             </StackPanel>
         </Border>
 
         <!-- Inmatning -->
         <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,0,0,12">
             <StackPanel>
-                <TextBlock x:Name="InputLabel" Text="VÄRD ELLER IP-ADRESS" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                <TextBlock x:Name="InputLabel" Text="{l:T 'VÄRD ELLER IP-ADRESS', 'HOST OR IP ADDRESS'}" Style="{StaticResource Label}" Margin="0,0,0,8" />
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -32,8 +33,8 @@
                     </Grid.ColumnDefinitions>
                     <TextBox x:Name="Input" Text="1.1.1.1" KeyDown="Input_KeyDown" />
                     <TextBox x:Name="Input2" Grid.Column="1" Width="260" Margin="10,0,0,0" Visibility="Collapsed" KeyDown="Input_KeyDown"
-                             ToolTip="Portar, t.ex. 80, 443, 8000-8010" />
-                    <Button x:Name="RunButton" Grid.Column="2" Content="Starta" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0" Click="Run_Click" MinWidth="110" />
+                             ToolTip="{l:T 'Portar, t.ex. 80, 443, 8000-8010', 'Ports, for example 80, 443, 8000-8010'}" />
+                    <Button x:Name="RunButton" Grid.Column="2" Content="{l:T 'Starta', 'Start'}" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0" Click="Run_Click" MinWidth="110" />
                 </Grid>
                 <TextBlock x:Name="HintText" Text="" Style="{StaticResource Muted}" Margin="0,8,0,0" />
             </StackPanel>
@@ -48,12 +49,12 @@
                 </Grid.ColumnDefinitions>
                 <ctl:Sparkline x:Name="PingGraph" Capacity="90" Stroke="{StaticResource AccentBrush}" Height="110" Margin="0,0,20,0" />
                 <UniformGrid Grid.Column="1" Columns="3" Rows="2">
-                    <StackPanel Margin="0,0,0,10"><TextBlock Text="SNITT" Style="{StaticResource Label}" /><TextBlock x:Name="PAvg" Text="–" FontSize="19" FontWeight="SemiBold" /></StackPanel>
+                    <StackPanel Margin="0,0,0,10"><TextBlock Text="{l:T 'SNITT', 'AVERAGE'}" Style="{StaticResource Label}" /><TextBlock x:Name="PAvg" Text="–" FontSize="19" FontWeight="SemiBold" /></StackPanel>
                     <StackPanel><TextBlock Text="MIN" Style="{StaticResource Label}" /><TextBlock x:Name="PMin" Text="–" FontSize="19" FontWeight="SemiBold" /></StackPanel>
                     <StackPanel><TextBlock Text="MAX" Style="{StaticResource Label}" /><TextBlock x:Name="PMax" Text="–" FontSize="19" FontWeight="SemiBold" /></StackPanel>
                     <StackPanel><StackPanel Orientation="Horizontal"><TextBlock Text="JITTER" Style="{StaticResource Label}" /><ctl:InfoDot Term="Jitter" /></StackPanel><TextBlock x:Name="PJit" Text="–" FontSize="19" FontWeight="SemiBold" /></StackPanel>
-                    <StackPanel><TextBlock Text="SKICKADE" Style="{StaticResource Label}" /><TextBlock x:Name="PSent" Text="–" FontSize="19" FontWeight="SemiBold" /></StackPanel>
-                    <StackPanel><StackPanel Orientation="Horizontal"><TextBlock Text="FÖRLUST" Style="{StaticResource Label}" /><ctl:InfoDot Term="Paketförlust" /></StackPanel><TextBlock x:Name="PLoss" Text="–" FontSize="19" FontWeight="SemiBold" /></StackPanel>
+                    <StackPanel><TextBlock Text="{l:T 'SKICKADE', 'SENT'}" Style="{StaticResource Label}" /><TextBlock x:Name="PSent" Text="–" FontSize="19" FontWeight="SemiBold" /></StackPanel>
+                    <StackPanel><StackPanel Orientation="Horizontal"><TextBlock Text="{l:T 'FÖRLUST', 'LOSS'}" Style="{StaticResource Label}" /><ctl:InfoDot Term="Paketförlust" /></StackPanel><TextBlock x:Name="PLoss" Text="–" FontSize="19" FontWeight="SemiBold" /></StackPanel>
                 </UniformGrid>
             </Grid>
         </Border>

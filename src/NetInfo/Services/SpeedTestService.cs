@@ -151,7 +151,7 @@ public sealed class SpeedTestService
                 progress.Report(new SpeedProgress(phase, mbps, Math.Min(1, t / duration.TotalSeconds)));
 
                 if (b == 0 && counter.Errors >= streams * 3)
-                    throw new HttpRequestException("Kunde inte nå mätservern (speed.cloudflare.com).");
+                    throw new HttpRequestException(L.T("Kunde inte nå mätservern (speed.cloudflare.com).", "Could not reach the test server (speed.cloudflare.com)."));
             }
         }
         finally

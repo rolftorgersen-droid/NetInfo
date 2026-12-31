@@ -207,10 +207,10 @@ public static class NetworkInfoService
     private static string TypeName(NetworkInterfaceType t) => t switch
     {
         NetworkInterfaceType.Ethernet or NetworkInterfaceType.GigabitEthernet or NetworkInterfaceType.FastEthernetT
-            or NetworkInterfaceType.FastEthernetFx or NetworkInterfaceType.Ethernet3Megabit => "Ethernet (kabel)",
+            or NetworkInterfaceType.FastEthernetFx or NetworkInterfaceType.Ethernet3Megabit => L.T("Ethernet (kabel)", "Ethernet (cable)"),
         NetworkInterfaceType.Wireless80211 => "Wi-Fi",
         NetworkInterfaceType.Ppp => "PPP",
-        NetworkInterfaceType.Wwanpp or NetworkInterfaceType.Wwanpp2 => "Mobilt bredband",
+        NetworkInterfaceType.Wwanpp or NetworkInterfaceType.Wwanpp2 => L.T("Mobilt bredband", "Mobile broadband"),
         _ => t.ToString(),
     };
 }

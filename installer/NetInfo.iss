@@ -39,6 +39,7 @@ UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
 SetupIconFile=..\src\NetInfo\Assets\NetInfo.ico
 WizardStyle=modern
+ShowLanguageDialog=auto
 Compression=lzma2/max
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
@@ -53,19 +54,32 @@ VersionInfoProductName={#AppName}
 VersionInfoDescription={#AppName} installationsprogram
 
 [Languages]
+; Windows språk avgör; engelska används om det varken är svenska eller engelska.
+Name: "english"; MessagesFile: "compiler:Default.isl"
 ; Svenska följer med Inno Setup sedan version 6.3 (annars hämtas filen vid bygget).
 #ifexist "Swedish.isl"
 Name: "swedish"; MessagesFile: "Swedish.isl"
+#define HasSwedish
 #elif FileExists(AddBackslash(CompilerPath) + "Languages\Swedish.isl")
 Name: "swedish"; MessagesFile: "compiler:Languages\Swedish.isl"
-#else
-Name: "english"; MessagesFile: "compiler:Default.isl"
+#define HasSwedish
 #endif
 
 [CustomMessages]
-DesktopIcon=Skapa en genväg på skrivbordet
-Extra=Extra:
-LaunchApp=Starta NetInfo nu
+english.OldFound=An older version of NetInfo is installed for all users. It is removed first – Windows may ask for permission.%n%nNetInfo is then installed for you and can update itself.
+english.OldFailed=The older version could not be removed automatically. Uninstall it from Settings → Apps and run the installation again.
+english.OldFirst=An older version of NetInfo must be uninstalled first.
+english.DesktopIcon=Create a desktop shortcut
+english.Extra=Extra:
+english.LaunchApp=Start NetInfo now
+#ifdef HasSwedish
+swedish.OldFound=En äldre version av NetInfo är installerad för alla användare. Den tas bort först – Windows kan fråga om behörighet.%n%nDärefter installeras NetInfo för dig och kan uppdatera sig själv.
+swedish.OldFailed=Den äldre versionen kunde inte tas bort automatiskt. Avinstallera den via Inställningar → Appar och kör installationen igen.
+swedish.OldFirst=En äldre version av NetInfo behöver avinstalleras först.
+swedish.DesktopIcon=Skapa en genväg på skrivbordet
+swedish.Extra=Extra:
+swedish.LaunchApp=Starta NetInfo nu
+#endif
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:DesktopIcon}"; GroupDescription: "{cm:Extra}"
@@ -104,12 +118,11 @@ begin
   Uninstall := RemoveQuotes(Uninstall);
   if not FileExists(Uninstall) then Exit;
   if not WizardSilent then
-    MsgBox('En äldre version av NetInfo är installerad för alla användare. Den tas bort först – Windows kan fråga om behörighet.' + #13#10#13#10 +
-           'Därefter installeras NetInfo för dig och kan uppdatera sig själv.', mbInformation, MB_OK);
+    MsgBox(CustomMessage('OldFound'), mbInformation, MB_OK);
   if not ShellExec('runas', Uninstall, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code) then
   begin
     if not WizardSilent then
-      MsgBox('Den äldre versionen kunde inte tas bort automatiskt. Avinstallera den via Inställningar → Appar och kör installationen igen.', mbError, MB_OK);
+      MsgBox(CustomMessage('OldFailed'), mbError, MB_OK);
     Result := False;
   end;
 end;
@@ -118,5 +131,5 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
   if not RemoveOldAllUsersVersion then
-    Result := 'En äldre version av NetInfo behöver avinstalleras först.';
+    Result := CustomMessage('OldFirst');
 end;

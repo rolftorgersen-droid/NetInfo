@@ -1,63 +1,64 @@
 <UserControl x:Class="NetInfo.Views.NearbyView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:NetInfo"
              xmlns:ctl="clr-namespace:NetInfo.Controls">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="34,30,34,34">
 
             <Grid Margin="0,0,0,22">
                 <StackPanel>
-                    <TextBlock Text="Närliggande nät" Style="{StaticResource H1}" />
-                    <TextBlock Text="Alla Wi-Fi-nät som hörs här, vilka kanaler de använder och vilken kanal som är ledigast." Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                    <TextBlock Text="{l:T 'Närliggande nät', 'Nearby networks'}" Style="{StaticResource H1}" />
+                    <TextBlock Text="{l:T 'Alla Wi-Fi-nät som hörs här, vilka kanaler de använder och vilken kanal som är ledigast.', 'All Wi-Fi networks heard here, which channels they use and which channel is the least crowded.'}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <CheckBox x:Name="AutoCheck" Content="Uppdatera automatiskt" VerticalAlignment="Center" Margin="0,0,14,0"
+                    <CheckBox x:Name="AutoCheck" Content="{l:T 'Uppdatera automatiskt', 'Update automatically'}" VerticalAlignment="Center" Margin="0,0,14,0"
                               Checked="Auto_Changed" Unchecked="Auto_Changed" />
-                    <Button x:Name="ScanButton" Content="Skanna" Style="{StaticResource PrimaryButton}" Click="Scan_Click" />
+                    <Button x:Name="ScanButton" Content="{l:T 'Skanna', 'Scan'}" Style="{StaticResource PrimaryButton}" Click="Scan_Click" />
                 </StackPanel>
             </Grid>
 
             <Border x:Name="LocationHint" Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="Collapsed" BorderBrush="{StaticResource WarnBrush}">
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="Tillåt åtkomst" Style="{StaticResource PrimaryButton}" Click="Location_Click" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    <Button DockPanel.Dock="Right" Content="{l:T 'Tillåt åtkomst', 'Allow access'}" Style="{StaticResource PrimaryButton}" Click="Location_Click" VerticalAlignment="Center" Margin="12,0,0,0" />
                     <StackPanel>
-                        <TextBlock Text="Windows blockerar Wi-Fi-skanningen" Style="{StaticResource H2}" Foreground="{StaticResource WarnBrush}" />
+                        <TextBlock Text="{l:T 'Windows blockerar Wi-Fi-skanningen', 'Windows is blocking the Wi-Fi scan'}" Style="{StaticResource H2}" Foreground="{StaticResource WarnBrush}" />
                         <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
-                                   Text="Tryck på Tillåt åtkomst och svara Ja – eller slå på Inställningar → Sekretess och säkerhet → Plats, och &quot;Låt skrivbordsappar komma åt din plats&quot;. Windows räknar Wi-Fi-skanning som platsinformation – NetInfo läser aldrig din position." />
+                                   Text="{l:T 'Tryck på Tillåt åtkomst och svara Ja – eller slå på Inställningar → Sekretess och säkerhet → Plats, och &quot;Låt skrivbordsappar komma åt din plats&quot;. Windows räknar Wi-Fi-skanning som platsinformation – NetInfo läser aldrig din position.', 'Click Allow access and answer Yes – or turn on Settings → Privacy &amp; security → Location, and &quot;Let desktop apps access your location&quot;. Windows counts Wi-Fi scanning as location information – NetInfo never reads your location.'}" />
                     </StackPanel>
                 </DockPanel>
             </Border>
 
             <Border x:Name="NoWifiCard" Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="Collapsed">
-                <TextBlock Text="Datorn har inget Wi-Fi-kort, så närliggande nät kan inte visas." Style="{StaticResource Muted}" FontSize="13" />
+                <TextBlock Text="{l:T 'Datorn har inget Wi-Fi-kort, så närliggande nät kan inte visas.', 'The computer has no Wi-Fi adapter, so nearby networks cannot be shown.'}" Style="{StaticResource Muted}" FontSize="13" />
             </Border>
 
             <!-- Sammanfattning -->
             <UniformGrid Columns="4" Margin="-6,0,-6,0">
                 <Border Style="{StaticResource Card}" Margin="6">
                     <StackPanel>
-                        <TextBlock Text="NÄT I NÄRHETEN" Style="{StaticResource Label}" />
+                        <TextBlock Text="{l:T 'NÄT I NÄRHETEN', 'NETWORKS NEARBY'}" Style="{StaticResource Label}" />
                         <TextBlock x:Name="CountText" Text="–" Style="{StaticResource BigValue}" Margin="0,8,0,0" />
                         <TextBlock x:Name="CountSub" Text="" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="6">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="DIN KANAL" Style="{StaticResource Label}" /><ctl:InfoDot Term="Kanal" /></StackPanel>
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="{l:T 'DIN KANAL', 'YOUR CHANNEL'}" Style="{StaticResource Label}" /><ctl:InfoDot Term="Kanal" /></StackPanel>
                         <TextBlock x:Name="OwnText" Text="–" Style="{StaticResource BigValue}" Margin="0,8,0,0" />
                         <TextBlock x:Name="OwnSub" Text="" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="6">
                     <StackPanel>
-                        <TextBlock Text="BÄSTA KANAL 2,4 GHZ" Style="{StaticResource Label}" />
+                        <TextBlock Text="{l:T 'BÄSTA KANAL 2,4 GHZ', 'BEST CHANNEL 2.4 GHZ'}" Style="{StaticResource Label}" />
                         <TextBlock x:Name="Best24Text" Text="–" Style="{StaticResource BigValue}" Margin="0,8,0,0" />
                         <TextBlock x:Name="Best24Sub" Text="" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="6">
                     <StackPanel>
-                        <TextBlock Text="BÄSTA KANAL 5 GHZ" Style="{StaticResource Label}" />
+                        <TextBlock Text="{l:T 'BÄSTA KANAL 5 GHZ', 'BEST CHANNEL 5 GHZ'}" Style="{StaticResource Label}" />
                         <TextBlock x:Name="Best5Text" Text="–" Style="{StaticResource BigValue}" FontSize="24" Margin="0,8,0,0" TextTrimming="CharacterEllipsis" />
                         <TextBlock x:Name="Best5Sub" Text="" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                     </StackPanel>
@@ -66,10 +67,10 @@
 
             <!-- Kanaldiagram -->
             <Grid Margin="0,22,0,12">
-                <TextBlock Text="Kanaldiagram" Style="{StaticResource H2}" FontSize="17" VerticalAlignment="Center" />
+                <TextBlock Text="{l:T 'Kanaldiagram', 'Channel chart'}" Style="{StaticResource H2}" FontSize="17" VerticalAlignment="Center" />
                 <Border Style="{StaticResource SegmentBar}" HorizontalAlignment="Right">
                     <StackPanel Orientation="Horizontal">
-                        <RadioButton Style="{StaticResource Segment}" GroupName="Band" Content="2,4 GHz" Tag="2,4 GHz" IsChecked="True" Checked="Band_Checked" />
+                        <RadioButton Style="{StaticResource Segment}" GroupName="Band" Content="{l:T '2,4 GHz', '2.4 GHz'}" Tag="2,4 GHz" IsChecked="True" Checked="Band_Checked" />
                         <RadioButton Style="{StaticResource Segment}" GroupName="Band" Content="5 GHz" Tag="5 GHz" Checked="Band_Checked" />
                         <RadioButton Style="{StaticResource Segment}" GroupName="Band" Content="6 GHz" Tag="6 GHz" Checked="Band_Checked" />
                     </StackPanel>
@@ -79,12 +80,12 @@
                 <ctl:ChannelChart x:Name="Chart" Height="300" />
             </Border>
             <TextBlock x:Name="ChartHint" Style="{StaticResource Muted}" Margin="2,8,0,0"
-                       Text="Varje kulle är ett nät: bredden visar vilka kanaler det upptar och höjden hur starkt det hörs. Ditt eget nät är tjockare. Nät som överlappar turas om att sända och gör varandra långsammare." />
+                       Text="{l:T 'Varje kulle är ett nät: bredden visar vilka kanaler det upptar och höjden hur starkt det hörs. Ditt eget nät är tjockare. Nät som överlappar turas om att sända och gör varandra långsammare.', 'Each hill is a network: the width shows which channels it uses and the height how strongly it is heard. Your own network is thicker. Overlapping networks take turns sending and slow each other down.'}" />
 
             <!-- Lista -->
             <Grid Margin="0,24,0,10">
-                <TextBlock Text="Alla åtkomstpunkter" Style="{StaticResource H2}" FontSize="17" VerticalAlignment="Center" />
-                <CheckBox x:Name="OnlyBandCheck" Content="Bara valt band" HorizontalAlignment="Right" VerticalAlignment="Center"
+                <TextBlock Text="{l:T 'Alla åtkomstpunkter', 'All access points'}" Style="{StaticResource H2}" FontSize="17" VerticalAlignment="Center" />
+                <CheckBox x:Name="OnlyBandCheck" Content="{l:T 'Bara valt band', 'Selected band only'}" HorizontalAlignment="Right" VerticalAlignment="Center"
                           Checked="Filter_Changed" Unchecked="Filter_Changed" />
             </Grid>
             <Border Style="{StaticResource Card}" Padding="16,12">
@@ -100,16 +101,16 @@
                             <ColumnDefinition Width="1.4*" />
                             <ColumnDefinition Width="90" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="NÄTVERK" Style="{StaticResource TableHeader}" />
+                        <TextBlock Text="{l:T 'NÄTVERK', 'NETWORK'}" Style="{StaticResource TableHeader}" />
                         <TextBlock Grid.Column="1" Text="SIGNAL" Style="{StaticResource TableHeader}" />
-                        <TextBlock Grid.Column="2" Text="KANAL" Style="{StaticResource TableHeader}" />
+                        <TextBlock Grid.Column="2" Text="{l:T 'KANAL', 'CHANNEL'}" Style="{StaticResource TableHeader}" />
                         <StackPanel Grid.Column="3" Orientation="Horizontal"><TextBlock Text="BAND" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="Band" /></StackPanel>
-                        <StackPanel Grid.Column="4" Orientation="Horizontal"><TextBlock Text="BREDD" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="Kanalbredd" /></StackPanel>
+                        <StackPanel Grid.Column="4" Orientation="Horizontal"><TextBlock Text="{l:T 'BREDD', 'WIDTH'}" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="Kanalbredd" /></StackPanel>
                         <StackPanel Grid.Column="5" Orientation="Horizontal"><TextBlock Text="STANDARD" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="Wi-Fi-standard" /></StackPanel>
-                        <StackPanel Grid.Column="6" Orientation="Horizontal"><TextBlock Text="SÄKERHET" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="Kryptering" /></StackPanel>
-                        <StackPanel Grid.Column="7" Orientation="Horizontal"><TextBlock Text="BELASTNING" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="Belastning" /></StackPanel>
+                        <StackPanel Grid.Column="6" Orientation="Horizontal"><TextBlock Text="{l:T 'SÄKERHET', 'SECURITY'}" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="Kryptering" /></StackPanel>
+                        <StackPanel Grid.Column="7" Orientation="Horizontal"><TextBlock Text="{l:T 'BELASTNING', 'LOAD'}" Style="{StaticResource TableHeader}" /><ctl:InfoDot Term="Belastning" /></StackPanel>
                     </Grid>
-                    <TextBlock x:Name="EmptyText" Text="Tryck på Skanna." Style="{StaticResource Muted}" Margin="0,8" />
+                    <TextBlock x:Name="EmptyText" Text="{l:T 'Tryck på Skanna.', 'Click Scan.'}" Style="{StaticResource Muted}" Margin="0,8" />
                     <ItemsControl x:Name="List">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -131,7 +132,7 @@
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="{Binding Ssid}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="260" />
                                                     <Border Style="{StaticResource Pill}" Margin="8,0,0,0" Background="#1A34D399" Visibility="{Binding ConnectedVisibility}">
-                                                        <TextBlock Text="Ansluten" FontSize="11" Foreground="{StaticResource GoodBrush}" />
+                                                        <TextBlock Text="{l:T 'Ansluten', 'Connected'}" FontSize="11" Foreground="{StaticResource GoodBrush}" />
                                                     </Border>
                                                 </StackPanel>
                                                 <TextBlock Text="{Binding Bssid}" Style="{StaticResource Mono}" FontSize="11" Foreground="{StaticResource MutedBrush}" />

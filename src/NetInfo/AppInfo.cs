@@ -11,8 +11,8 @@ public static class AppInfo
 
     public const string RepoUrl = "https://github.com/rolftorgersen-droid/NetInfo";
 
-    /// <summary>Nedladdningssidan på rolfit.se.</summary>
-    public const string DownloadPage = "https://rolfit.se/program/netinfo/";
+    /// <summary>Nedladdningssidan på rolfit.se, på det valda språket.</summary>
+    public static string DownloadPage => L.T("https://rolfit.se/program/netinfo/", "https://rolfit.se/program/netinfo/en.html");
 
     /// <summary>%LocalAppData%\NetInfo – inställningar, historik och cache.</summary>
     public static string DataFolder

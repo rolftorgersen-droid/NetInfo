@@ -138,7 +138,7 @@ public static class WlanService
 
                 conn = new WifiConnection(guid, iface.Description, ssid, bssid, profile, quality, rssi, estimated,
                     0, 0, "", PhyName(phy), PhyGeneration(phy), rx, tx,
-                    secEnabled ? AuthName(auth) : "Öppet (ingen kryptering)", CipherName(cipher));
+                    secEnabled ? AuthName(auth) : L.T("Öppet (ingen kryptering)", "Open (no encryption)"), CipherName(cipher));
             }
             finally { WlanFreeMemory(p); }
 
@@ -242,7 +242,7 @@ public static class WlanService
 
                 var info = ParseIes(ies, (capability & 0x10) != 0);
                 list.Add(new WifiNetwork(
-                    string.IsNullOrEmpty(ssid) ? "(dolt nätverk)" : ssid,
+                    string.IsNullOrEmpty(ssid) ? L.T("(dolt nätverk)", "(hidden network)") : ssid,
                     bssid, rssi, quality, FrequencyToChannel(freq), freq, BandName(freq),
                     info.Width, GenerationName(info.Generation, freq), info.Generation, info.Security,
                     info.Stations, info.Utilization, false));
@@ -314,7 +314,7 @@ public static class WlanService
 
         int gen = eht ? 7 : he ? 6 : vht ? 5 : ht ? 4 : 0;
         string security = rsn is not null && wpa is not null ? $"WPA/{rsn}"
-            : rsn ?? wpa ?? (privacy ? "WEP" : "Öppet");
+            : rsn ?? wpa ?? (privacy ? "WEP" : L.T("Öppet", "Open"));
         return new IeInfo(gen, width, security, stations, util);
     }
 
@@ -372,13 +372,18 @@ public static class WlanService
     /// <summary>Ungefärlig omräkning från Windows signalkvalitet (0–100) till dBm.</summary>
     public static int QualityToDbm(int q) => Math.Clamp(q / 2 - 100, -100, -50);
 
+    /// <summary>Nätet är öppet, alltså utan kryptering (<paramref name="auth"/> är texten som visas, på valt språk).</summary>
+    public static bool IsOpen(string auth) => auth.StartsWith(OpenText);
+
+    private static string OpenText => L.T("Öppet", "Open");
+
     /// <summary>Signalstyrka beskriven i ord.</summary>
     public static string RssiText(int rssi) => rssi switch
     {
-        >= -55 => "Utmärkt",
-        >= -67 => "Bra",
-        >= -75 => "Svag",
-        _ => "Mycket svag",
+        >= -55 => L.T("Utmärkt", "Excellent"),
+        >= -67 => L.T("Bra", "Good"),
+        >= -75 => L.T("Svag", "Weak"),
+        _ => L.T("Mycket svag", "Very weak"),
     };
 
     /// <summary>Antal staplar 0–4 för en signal i dBm.</summary>
@@ -397,7 +402,7 @@ public static class WlanService
         6 => freq >= 5925 ? "Wi-Fi 6E" : "Wi-Fi 6",
         5 => "Wi-Fi 5",
         4 => "Wi-Fi 4",
-        _ => "Äldre (a/b/g)",
+        _ => L.T("Äldre (a/b/g)", "Older (a/b/g)"),
     };
 
     private static int PhyGeneration(int phy) => phy switch { 7 => 4, 8 => 5, 10 => 6, 11 => 7, _ => 0 };
@@ -413,13 +418,13 @@ public static class WlanService
         9 => "802.11ad (60 GHz)",
         10 => "Wi-Fi 6 (802.11ax)",
         11 => "Wi-Fi 7 (802.11be)",
-        _ => "Okänd",
+        _ => L.T("Okänd", "Unknown"),
     };
 
     private static string AuthName(int a) => a switch
     {
-        1 => "Öppet",
-        2 => "WEP (delad nyckel)",
+        1 => OpenText,
+        2 => L.T("WEP (delad nyckel)", "WEP (shared key)"),
         3 => "WPA-Enterprise",
         4 => "WPA-Personal",
         6 => "WPA2-Enterprise",
@@ -427,19 +432,19 @@ public static class WlanService
         8 or 11 => "WPA3-Enterprise",
         9 => "WPA3-Personal",
         10 => "OWE (Enhanced Open)",
-        _ => "Okänd",
+        _ => L.T("Okänd", "Unknown"),
     };
 
     private static string CipherName(int c) => c switch
     {
-        0 => "Ingen",
+        0 => L.T("Ingen", "None"),
         1 or 5 or 0x101 => "WEP",
         2 => "TKIP",
         4 => "AES (CCMP)",
         8 => "AES (GCMP)",
         10 => "AES-256 (CCMP)",
         9 => "AES-256 (GCMP)",
-        _ => "Okänd",
+        _ => L.T("Okänd", "Unknown"),
     };
 
     private static string ReadSsid(IntPtr p)

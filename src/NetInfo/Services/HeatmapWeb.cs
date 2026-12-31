@@ -117,8 +117,8 @@ public static class HeatmapWeb
 
     public static WebMap Read(string json)
     {
-        var root = JsonNode.Parse(json) as JsonObject ?? throw new InvalidDataException("Filen är inte en täckningskarta.");
-        if ((string?)root["format"] != Format) throw new InvalidDataException("Filen är inte en täckningskarta från NetInfo eller rolfit.se.");
+        var root = JsonNode.Parse(json) as JsonObject ?? throw new InvalidDataException(L.T("Filen är inte en täckningskarta.", "The file is not a coverage map."));
+        if ((string?)root["format"] != Format) throw new InvalidDataException(L.T("Filen är inte en täckningskarta från NetInfo eller rolfit.se.", "The file is not a coverage map from NetInfo or rolfit.se."));
 
         Guid? id = Guid.TryParse((string?)root["id"], out var g) ? g : null;
         var own = (string?)root["ownSsid"] ?? "";
@@ -172,7 +172,7 @@ public static class HeatmapWeb
         }
 
         var router = root["router"] as JsonObject;
-        return new WebMap(id, (string?)root["name"] ?? "Karta från webben", image, ext,
+        return new WebMap(id, (string?)root["name"] ?? L.T("Karta från webben", "Map from the web"), image, ext,
             router is null ? null : Num(router["x"]), router is null ? null : Num(router["y"]), own, points, mobile);
     }
 

@@ -13,9 +13,10 @@ public partial class AboutView : UserControl
     {
         InitializeComponent();
         VersionText.Text = $"Version {AppInfo.Version}";
-        BuildText.Text = $"Byggd {AppInfo.BuildDate:yyyy-MM-dd HH:mm}";
-        DescriptionText.Text = AppInfo.Description;
-        RuntimeText.Text = $"Körs på {AppInfo.Runtime}";
+        BuildText.Text = L.T($"Byggd {AppInfo.BuildDate:yyyy-MM-dd HH:mm}", $"Built {AppInfo.BuildDate:yyyy-MM-dd HH:mm}");
+        DescriptionText.Text = L.T(AppInfo.Description,
+            "Network information and network tools for Windows: Wi-Fi signal, nearby networks, devices on the network, bottleneck analysis and suggested improvements.");
+        RuntimeText.Text = L.T($"Körs på {AppInfo.Runtime}", $"Running on {AppInfo.Runtime}");
         CopyrightText.Text = AppInfo.Copyright;
         ShowNews();
         ShowGlossary("");
@@ -48,7 +49,7 @@ public partial class AboutView : UserControl
         }
         if (terms.Count == 0)
         {
-            var none = new TextBlock { Text = "Inget ord matchar sökningen." };
+            var none = new TextBlock { Text = L.T("Inget ord matchar sökningen.", "No term matches your search.") };
             none.SetResourceReference(StyleProperty, "Muted");
             GlossaryList.Children.Add(none);
         }
@@ -59,15 +60,15 @@ public partial class AboutView : UserControl
     {
         try
         {
-            using var s = typeof(AboutView).Assembly.GetManifestResourceStream("CHANGELOG.md");
+            using var s = typeof(AboutView).Assembly.GetManifestResourceStream(L.T("CHANGELOG.md", "CHANGELOG.en.md"));
             if (s is null) return;
             var text = new StreamReader(s).ReadToEnd().Replace("\r", "");
             var m = Regex.Match(text, $@"(?ms)^## \[{Regex.Escape(AppInfo.Version)}\][^\n]*?(?:–\s*(?<date>\d{4}-\d\d-\d\d))?\s*\n(?<body>.*?)(?=^## \[|\z)");
             if (!m.Success) return;
 
             NewsHeading.Text = m.Groups["date"].Success
-                ? $"Nytt i version {AppInfo.Version} ({m.Groups["date"].Value})"
-                : $"Nytt i version {AppInfo.Version}";
+                ? L.T($"Nytt i version {AppInfo.Version} ({m.Groups["date"].Value})", $"New in version {AppInfo.Version} ({m.Groups["date"].Value})")
+                : L.T($"Nytt i version {AppInfo.Version}", $"New in version {AppInfo.Version}");
             foreach (var raw in m.Groups["body"].Value.Split('\n'))
             {
                 var line = raw.Trim();

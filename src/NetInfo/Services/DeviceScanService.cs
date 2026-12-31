@@ -184,6 +184,29 @@ public static class DeviceScanService
         return open.OrderBy(p => p).ToList();
     }
 
+    /// <summary>
+    /// Enhetstypen på det valda språket. <see cref="LanDevice.Kind"/> är alltid den svenska typen, eftersom den
+    /// sparas mellan sökningarna och avgör ikonen. En typ som är lika på båda språken (t.ex. NAS) finns inte med här.
+    /// </summary>
+    public static string KindText(string kind) => !L.IsEnglish ? kind : kind switch
+    {
+        "Den här datorn" => "This computer",
+        "Skrivare" => "Printer",
+        "Högtalare (Sonos)" => "Speaker (Sonos)",
+        "TV/mediaspelare" => "TV/media player",
+        "Mobil" => "Phone",
+        "Kamera" => "Camera",
+        "Windows-dator" => "Windows computer",
+        "Smart hem" => "Smart home",
+        "Nätverksutrustning" => "Network equipment",
+        "Apple-enhet" => "Apple device",
+        "Mobil/surfplatta (privat MAC)" => "Phone/tablet (private MAC)",
+        "Linux/enhet med SSH" => "Linux/device with SSH",
+        "Enhet med webbgränssnitt" => "Device with web interface",
+        "Okänd" => "Unknown",
+        _ => kind,
+    };
+
     private static string GuessKind(LanDevice d)
     {
         if (d.IsSelf) return "Den här datorn";

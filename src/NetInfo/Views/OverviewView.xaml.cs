@@ -75,13 +75,13 @@ public partial class OverviewView : UserControl
             LocalSub.Text = primary is null ? "" : $"{primary.Type} · {primary.Name}";
 
             var gw = NetworkInfoService.GetDefaultGateway();
-            GatewayText.Text = gw ?? "Ingen";
-            GatewaySub.Text = gw is null ? "Ingen router hittades" : "Mäter svarstid…";
+            GatewayText.Text = gw ?? L.T("Ingen", "None");
+            GatewaySub.Text = gw is null ? L.T("Ingen router hittades", "No router found") : L.T("Mäter svarstid…", "Measuring response time…");
 
-            OnlineText.Text = "Kontrollerar…";
+            OnlineText.Text = L.T("Kontrollerar…", "Checking…");
             OnlineDot.Fill = Res("MutedBrush");
             OnlineSub.Text = "";
-            PublicIpText.Text = "Hämtar…";
+            PublicIpText.Text = L.T("Hämtar…", "Loading…");
             IspText.Text = "";
 
             // --- Anslutning (Wi-Fi eller kabel) ---
@@ -110,17 +110,17 @@ public partial class OverviewView : UserControl
             await Task.WhenAll(onlineTask, publicTask, gwTask);
 
             bool online = onlineTask.Result;
-            OnlineText.Text = online ? "Ansluten" : "Ingen kontakt";
+            OnlineText.Text = online ? L.T("Ansluten", "Connected") : L.T("Ingen kontakt", "No connection");
             OnlineDot.Fill = Res(online ? "GoodBrush" : "BadBrush");
-            OnlineSub.Text = online ? "Internet nås utan problem" : "Kontrollera kabel/Wi-Fi och router";
+            OnlineSub.Text = online ? L.T("Internet nås utan problem", "The internet works without problems") : L.T("Kontrollera kabel/Wi-Fi och router", "Check the cable/Wi-Fi and the router");
 
             var pub = publicTask.Result;
-            PublicIpText.Text = pub?.Ip ?? "Okänd";
+            PublicIpText.Text = pub?.Ip ?? L.T("Okänd", "Unknown");
             IspText.Text = pub is null ? "" : string.Join(" · ", new[] { pub.Isp, pub.City }.Where(s => !string.IsNullOrEmpty(s)));
 
             var gp = gwTask.Result;
             if (gw is not null)
-                GatewaySub.Text = gp is { Success: true } ? $"Svarar på {Format.Ms(gp.Value.RoundtripMs)}" : "Svarar inte på ping";
+                GatewaySub.Text = gp is { Success: true } ? L.T($"Svarar på {Format.Ms(gp.Value.RoundtripMs)}", $"Responds in {Format.Ms(gp.Value.RoundtripMs)}") : L.T("Svarar inte på ping", "Does not respond to ping");
 
             _report = BuildReport(online, pub, gw, gp, adapters);
         }
@@ -164,17 +164,17 @@ public partial class OverviewView : UserControl
         if (denied && primary is not null)
         {
             ConnLabel.Text = "WI-FI";
-            ConnTitle.Text = "Ansluten via Wi-Fi";
-            ConnSub.Text = "Windows döljer signal och nätverksnamn tills platsåtkomst är tillåten – se Wi-Fi & signal.";
+            ConnTitle.Text = L.T("Ansluten via Wi-Fi", "Connected via Wi-Fi");
+            ConnSub.Text = L.T("Windows döljer signal och nätverksnamn tills platsåtkomst är tillåten – se Wi-Fi & signal.", "Windows hides the signal and network name until location access is allowed – see Wi-Fi & signal.");
             ConnBars.Bars = 0;
-            Fact("Kort", primary.Description);
+            Fact(L.T("Kort", "Adapter"), primary.Description);
             return;
         }
         if (primary is null)
         {
-            ConnLabel.Text = "ANSLUTNING";
-            ConnTitle.Text = "Inte ansluten";
-            ConnSub.Text = "Inget nätverkskort med router hittades.";
+            ConnLabel.Text = L.T("ANSLUTNING", "CONNECTION");
+            ConnTitle.Text = L.T("Inte ansluten", "Not connected");
+            ConnSub.Text = L.T("Inget nätverkskort med router hittades.", "No network adapter with a router was found.");
             ConnBars.Bars = 0;
             return;
         }
@@ -184,18 +184,18 @@ public partial class OverviewView : UserControl
             ConnTitle.Text = wifi.Ssid;
             ConnSub.Text = $"{wifi.Rssi} dBm · {WlanService.RssiText(wifi.Rssi)} signal ({wifi.SignalQuality} %)";
             ConnBars.Bars = WlanService.RssiBars(wifi.Rssi);
-            Fact("Band", wifi.Band);
-            Fact("Kanal", wifi.Channel > 0 ? wifi.Channel.ToString() : "–");
+            Fact("Band", Format.Band(wifi.Band));
+            Fact(L.T("Kanal", "Channel"), wifi.Channel > 0 ? wifi.Channel.ToString() : "–");
             Fact("Standard", wifi.PhyType);
-            Fact("Länk", $"{Format.Mbps(wifi.TxMbps)} Mbit/s");
-            Fact("Säkerhet", wifi.Auth);
+            Fact(L.T("Länk", "Link"), $"{Format.Mbps(wifi.TxMbps)} Mbit/s");
+            Fact(L.T("Säkerhet", "Security"), wifi.Auth);
             return;
         }
         ConnLabel.Text = primary.Type.ToUpperInvariant();
-        ConnTitle.Text = primary.Type.StartsWith("Ethernet") ? $"Kabel · {Format.LinkSpeed(primary.SpeedBps)}" : primary.Type;
+        ConnTitle.Text = primary.Type.StartsWith("Ethernet") ? L.T($"Kabel · {Format.LinkSpeed(primary.SpeedBps)}", $"Cable · {Format.LinkSpeed(primary.SpeedBps)}") : primary.Type;
         ConnSub.Text = primary.Description;
         ConnBars.Bars = primary.SpeedBps >= 1_000_000_000 ? 4 : primary.SpeedBps >= 100_000_000 ? 2 : 1;
-        Fact("Kort", primary.Name);
+        Fact(L.T("Kort", "Adapter"), primary.Name);
         Fact("MAC", primary.Mac);
     }
 
@@ -213,22 +213,22 @@ public partial class OverviewView : UserControl
         a.IPv6.Count == 0 ? "–" : string.Join("\n", a.IPv6),
         a.Gateways.Count == 0 ? "–" : string.Join("\n", a.Gateways),
         a.DnsServers.Count == 0 ? "–" : string.Join("\n", a.DnsServers),
-        a.Dhcp switch { true => "Ja (automatisk)", false => "Nej (statisk)", null => "–" },
+        a.Dhcp switch { true => L.T("Ja (automatisk)", "Yes (automatic)"), false => L.T("Nej (statisk)", "No (static)"), null => "–" },
         a.IsPrimary ? Visibility.Visible : Visibility.Collapsed);
 
     private static string BuildReport(bool online, PublicInfo? pub, string? gw, PingResult? gp, IReadOnlyList<AdapterInfo> adapters)
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"{AppInfo.Name} {AppInfo.DisplayVersion} – nätverksrapport {DateTime.Now:yyyy-MM-dd HH:mm}");
+        sb.AppendLine(L.T($"{AppInfo.Name} {AppInfo.DisplayVersion} – nätverksrapport {DateTime.Now:yyyy-MM-dd HH:mm}", $"{AppInfo.Name} {AppInfo.DisplayVersion} – network report {DateTime.Now:yyyy-MM-dd HH:mm}"));
         sb.AppendLine(new string('-', 60));
-        sb.AppendLine($"Internet:      {(online ? "Ansluten" : "Ingen kontakt")}");
-        sb.AppendLine($"Offentlig IP:  {pub?.Ip ?? "okänd"} {(pub?.Isp is null ? "" : $"({pub.Isp})")}");
-        sb.AppendLine($"Router:        {gw ?? "ingen"} {(gp is { Success: true } ? $"– {Format.Ms(gp.Value.RoundtripMs)}" : "")}");
+        sb.AppendLine(L.T($"Internet:      {(online ? "Ansluten" : "Ingen kontakt")}", $"Internet:      {(online ? "Connected" : "No connection")}"));
+        sb.AppendLine(L.T($"Offentlig IP:  {pub?.Ip ?? "okänd"} {(pub?.Isp is null ? "" : $"({pub.Isp})")}", $"Public IP:     {pub?.Ip ?? "unknown"} {(pub?.Isp is null ? "" : $"({pub.Isp})")}"));
+        sb.AppendLine(L.T($"Router:        {gw ?? "ingen"} {(gp is { Success: true } ? $"– {Format.Ms(gp.Value.RoundtripMs)}" : "")}", $"Router:        {gw ?? "none"} {(gp is { Success: true } ? $"– {Format.Ms(gp.Value.RoundtripMs)}" : "")}"));
         foreach (var a in adapters)
         {
             sb.AppendLine();
             sb.AppendLine($"[{a.Name}] {a.Type} – {a.Description}");
-            sb.AppendLine($"  Hastighet: {Format.LinkSpeed(a.SpeedBps)}   MAC: {a.Mac}   DHCP: {a.Dhcp?.ToString() ?? "–"}");
+            sb.AppendLine(L.T($"  Hastighet: {Format.LinkSpeed(a.SpeedBps)}   MAC: {a.Mac}   DHCP: {a.Dhcp?.ToString() ?? "–"}", $"  Speed:     {Format.LinkSpeed(a.SpeedBps)}   MAC: {a.Mac}   DHCP: {a.Dhcp?.ToString() ?? "–"}"));
             sb.AppendLine($"  IPv4:      {string.Join(", ", a.IPv4)}");
             sb.AppendLine($"  IPv6:      {string.Join(", ", a.IPv6)}");
             sb.AppendLine($"  Gateway:   {string.Join(", ", a.Gateways)}");

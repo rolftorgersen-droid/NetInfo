@@ -134,7 +134,7 @@ public static class HeatmapStore
             File.Move(old, old + ".flyttad", overwrite: true);
             if (points.Count == 0) return false;
 
-            var project = new HeatProject { Name = "Signalvandring (flyttad)", Created = points.Min(p => p.When) };
+            var project = new HeatProject { Name = L.T("Signalvandring (flyttad)", "Signal walk (moved)"), Created = points.Min(p => p.When) };
             int cols = (int)Math.Ceiling(Math.Sqrt(points.Count));
             int rows = (int)Math.Ceiling(points.Count / (double)cols);
             for (int i = 0; i < points.Count; i++)

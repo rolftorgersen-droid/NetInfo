@@ -37,9 +37,9 @@ public static class TextPrompt
         panel.Children.Add(box);
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
-        var ok = new Button { Content = "Spara", IsDefault = true, MinWidth = 90 };
+        var ok = new Button { Content = L.T("Spara", "Save"), IsDefault = true, MinWidth = 90 };
         ok.SetResourceReference(FrameworkElement.StyleProperty, "PrimaryButton");
-        var cancel = new Button { Content = "Avbryt", IsCancel = true, MinWidth = 90, Margin = new Thickness(8, 0, 0, 0) };
+        var cancel = new Button { Content = L.T("Avbryt", "Cancel"), IsCancel = true, MinWidth = 90, Margin = new Thickness(8, 0, 0, 0) };
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
         panel.Children.Add(buttons);

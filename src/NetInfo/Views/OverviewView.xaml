@@ -1,6 +1,7 @@
 <UserControl x:Class="NetInfo.Views.OverviewView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:NetInfo"
              xmlns:ctl="clr-namespace:NetInfo.Controls">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="34,30,34,34">
@@ -8,12 +9,12 @@
             <!-- Rubrik -->
             <Grid Margin="0,0,0,22">
                 <StackPanel>
-                    <TextBlock Text="Översikt" Style="{StaticResource H1}" />
-                    <TextBlock Text="Status för din anslutning, signal och dina nätverkskort." Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                    <TextBlock Text="{l:T 'Översikt', 'Overview'}" Style="{StaticResource H1}" />
+                    <TextBlock Text="{l:T 'Status för din anslutning, signal och dina nätverkskort.', 'Status of your connection, signal and network adapters.'}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button Content="Kopiera rapport" Click="Copy_Click" Margin="0,0,10,0" />
-                    <Button x:Name="RefreshButton" Content="Uppdatera" Style="{StaticResource PrimaryButton}" Click="Refresh_Click" />
+                    <Button Content="{l:T 'Kopiera rapport', 'Copy report'}" Click="Copy_Click" Margin="0,0,10,0" />
+                    <Button x:Name="RefreshButton" Content="{l:T 'Uppdatera', 'Refresh'}" Style="{StaticResource PrimaryButton}" Click="Refresh_Click" />
                 </StackPanel>
             </Grid>
 
@@ -24,21 +25,21 @@
                         <TextBlock Text="INTERNET" Style="{StaticResource Label}" />
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                             <Ellipse x:Name="OnlineDot" Width="12" Height="12" Fill="{StaticResource MutedBrush}" VerticalAlignment="Center" />
-                            <TextBlock x:Name="OnlineText" Text="Kontrollerar…" Style="{StaticResource H2}" FontSize="20" Margin="10,0,0,0" />
+                            <TextBlock x:Name="OnlineText" Text="{l:T 'Kontrollerar…', 'Checking…'}" Style="{StaticResource H2}" FontSize="20" Margin="10,0,0,0" />
                         </StackPanel>
                         <TextBlock x:Name="OnlineSub" Text="" Style="{StaticResource Muted}" Margin="0,6,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource TileBlue}" Margin="6">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="OFFENTLIG IP" Style="{StaticResource Label}" /><ctl:InfoDot Term="Offentlig IP" /></StackPanel>
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="{l:T 'OFFENTLIG IP', 'PUBLIC IP'}" Style="{StaticResource Label}" /><ctl:InfoDot Term="Offentlig IP" /></StackPanel>
                         <TextBlock x:Name="PublicIpText" Text="–" Style="{StaticResource H2}" FontSize="20" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" />
                         <TextBlock x:Name="IspText" Text="" Style="{StaticResource Muted}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource TileLavender}" Margin="6">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="LOKAL IP" Style="{StaticResource Label}" /><ctl:InfoDot Term="Lokal IP" /></StackPanel>
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="{l:T 'LOKAL IP', 'LOCAL IP'}" Style="{StaticResource Label}" /><ctl:InfoDot Term="Lokal IP" /></StackPanel>
                         <TextBlock x:Name="LocalIpText" Text="–" Style="{StaticResource H2}" FontSize="20" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" />
                         <TextBlock x:Name="LocalSub" Text="" Style="{StaticResource Muted}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                     </StackPanel>
@@ -51,8 +52,8 @@
                         <TextBlock x:Name="RouterModel" Text="" Style="{StaticResource Muted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Visibility="Collapsed" />
                         <TextBlock Margin="0,8,0,0">
                             <Hyperlink x:Name="RouterLink" Click="RouterLink_Click" Foreground="{StaticResource AccentBrush}" IsEnabled="False"
-                                       ToolTip="Öppnar routerns webbsida där du loggar in och ändrar t.ex. Wi-Fi-namn, lösenord och kanal">
-                                <Run Text="Öppna routerns inställningar" />
+                                       ToolTip="{l:T 'Öppnar routerns webbsida där du loggar in och ändrar t.ex. Wi-Fi-namn, lösenord och kanal', 'Opens the router\'s web page, where you sign in and change things such as the Wi-Fi name, password and channel'}">
+                                <Run Text="{l:T 'Öppna routerns inställningar', 'Open router settings'}" />
                             </Hyperlink>
                         </TextBlock>
                     </StackPanel>
@@ -74,7 +75,7 @@
                         </Grid.ColumnDefinitions>
                         <ctl:SignalBars x:Name="ConnBars" Width="44" Height="36" VerticalAlignment="Top" Margin="0,4,18,0" />
                         <StackPanel Grid.Column="1">
-                            <TextBlock x:Name="ConnLabel" Text="ANSLUTNING" Style="{StaticResource Label}" />
+                            <TextBlock x:Name="ConnLabel" Text="{l:T 'ANSLUTNING', 'CONNECTION'}" Style="{StaticResource Label}" />
                             <TextBlock x:Name="ConnTitle" Text="–" Style="{StaticResource H2}" FontSize="22" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" />
                             <TextBlock x:Name="ConnSub" Text="" Style="{StaticResource Muted}" FontSize="13" Margin="0,4,0,0" />
                             <WrapPanel x:Name="ConnFacts" Margin="0,10,0,0" />
@@ -83,19 +84,19 @@
                 </Border>
                 <Border Grid.Column="2" Style="{StaticResource Card}">
                     <DockPanel>
-                        <Button DockPanel.Dock="Bottom" Content="Kör diagnos" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
+                        <Button DockPanel.Dock="Bottom" Content="{l:T 'Kör diagnos', 'Run diagnosis'}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
                                 Margin="0,12,0,0" Click="Diagnose_Click" />
                         <StackPanel>
-                            <TextBlock Text="FLASKHALSAR &amp; FÖRBÄTTRINGAR" Style="{StaticResource Label}" />
-                            <TextBlock Text="Mät hela kedjan dator → router → operatör → internet och få konkreta förslag." Style="{StaticResource Muted}" FontSize="13" Margin="0,8,0,0" />
+                            <TextBlock Text="{l:T 'FLASKHALSAR &amp; FÖRBÄTTRINGAR', 'BOTTLENECKS &amp; IMPROVEMENTS'}" Style="{StaticResource Label}" />
+                            <TextBlock Text="{l:T 'Mät hela kedjan dator → router → operatör → internet och få konkreta förslag.', 'Measure the whole chain computer → router → provider → internet and get concrete suggestions.'}" Style="{StaticResource Muted}" FontSize="13" Margin="0,8,0,0" />
                         </StackPanel>
                     </DockPanel>
                 </Border>
             </Grid>
 
             <!-- Nätverkskort -->
-            <TextBlock Text="Nätverkskort" Style="{StaticResource H2}" FontSize="17" Margin="0,26,0,12" />
-            <TextBlock x:Name="NoAdapters" Text="Inga aktiva nätverkskort hittades." Style="{StaticResource Muted}" Visibility="Collapsed" />
+            <TextBlock Text="{l:T 'Nätverkskort', 'Network adapters'}" Style="{StaticResource H2}" FontSize="17" Margin="0,26,0,12" />
+            <TextBlock x:Name="NoAdapters" Text="{l:T 'Inga aktiva nätverkskort hittades.', 'No active network adapters were found.'}" Style="{StaticResource Muted}" Visibility="Collapsed" />
             <ItemsControl x:Name="Adapters">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
@@ -108,7 +109,7 @@
                                     </Border>
                                     <Border Margin="6,0,0,0" CornerRadius="5" Padding="7,1" Background="#1A34D399" VerticalAlignment="Center"
                                             Visibility="{Binding PrimaryVisibility}">
-                                        <TextBlock Text="Används för internet" FontSize="11" Foreground="{StaticResource GoodBrush}" />
+                                        <TextBlock Text="{l:T 'Används för internet', 'Used for internet'}" FontSize="11" Foreground="{StaticResource GoodBrush}" />
                                     </Border>
                                 </StackPanel>
                                 <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" Margin="0,3,0,12" />
@@ -135,12 +136,12 @@
 
                                     <TextBlock Grid.Row="0" Grid.Column="0" Text="IPv4" Foreground="{StaticResource MutedBrush}" FontFamily="{StaticResource UiFont}" />
                                     <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding IPv4}" />
-                                    <TextBlock Grid.Row="0" Grid.Column="2" Text="Länkhastighet" Foreground="{StaticResource MutedBrush}" FontFamily="{StaticResource UiFont}" />
+                                    <TextBlock Grid.Row="0" Grid.Column="2" Text="{l:T 'Länkhastighet', 'Link speed'}" Foreground="{StaticResource MutedBrush}" FontFamily="{StaticResource UiFont}" />
                                     <TextBlock Grid.Row="0" Grid.Column="3" Text="{Binding Speed}" />
 
                                     <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="Gateway" Foreground="{StaticResource MutedBrush}" FontFamily="{StaticResource UiFont}" /><ctl:InfoDot Term="Router" /></StackPanel>
                                     <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Gateway}" />
-                                    <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal"><TextBlock Text="MAC-adress" Foreground="{StaticResource MutedBrush}" FontFamily="{StaticResource UiFont}" /><ctl:InfoDot Term="MAC-adress" /></StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal"><TextBlock Text="{l:T 'MAC-adress', 'MAC address'}" Foreground="{StaticResource MutedBrush}" FontFamily="{StaticResource UiFont}" /><ctl:InfoDot Term="MAC-adress" /></StackPanel>
                                     <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding Mac}" />
 
                                     <StackPanel Grid.Row="2" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="DNS" Foreground="{StaticResource MutedBrush}" FontFamily="{StaticResource UiFont}" /><ctl:InfoDot Term="DNS" /></StackPanel>

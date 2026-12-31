@@ -58,6 +58,13 @@
                 <!-- Navigering: går att rulla om skärmen är för låg för hela menyn -->
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="0,0,0,10">
                 <StackPanel x:Name="NavPanel">
+                    <StackPanel.Resources>
+                        <!-- Lite luft runt texten: annars kan nederkanten på g och p klippas vid t.ex. 125 % skalning -->
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Padding" Value="0,1" />
+                            <Setter Property="VerticalAlignment" Value="Center" />
+                        </Style>
+                    </StackPanel.Resources>
                     <TextBlock Text="{l:T 'MITT NÄTVERK', 'MY NETWORK'}" Style="{StaticResource Label}" Margin="12,0,0,8" />
                     <RadioButton x:Name="NavOverview" Style="{StaticResource NavButton}" GroupName="Nav" Tag="Overview" Checked="Nav_Checked" IsChecked="True">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE80F;" /><TextBlock Text="{l:T 'Översikt', 'Overview'}" /></StackPanel>

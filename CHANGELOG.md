@@ -3,7 +3,7 @@
 Alla viktiga ändringar i NetInfo dokumenteras här.
 Versionsnumret sätts i `Directory.Build.props` och följer [Semantic Versioning](https://semver.org/lang/sv/).
 
-## [1.11.1] – 2026-12-31
+## [1.11.2] – 2026-12-31
 
 - **Nytt**: **NetInfo på engelska.** Välj *Svenska* eller *English* överst under *Inställningar*. Allt följer med: sidorna, diagnosen och dess förslag, ordlistan, avbrottsloggen och rapporterna. Första gången väljs språket efter Windows. Mätningarna är precis som förut, och historik, täckningskartor och enhetsnamn finns kvar när du byter språk.
 - **Nytt**: installationsprogrammet och nedladdningssidan finns också på engelska.

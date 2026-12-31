@@ -34,7 +34,7 @@
             <DockPanel Margin="14,18,14,14">
 
                 <!-- Logotyp -->
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,26">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,18">
                     <Image Source="Assets/AppIcon.png" Width="42" Height="42" RenderOptions.BitmapScalingMode="HighQuality" />
                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="NetInfo" FontSize="19" FontWeight="Bold" />
@@ -55,7 +55,8 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Navigering -->
+                <!-- Navigering: går att rulla om skärmen är för låg för hela menyn -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="0,0,0,10">
                 <StackPanel x:Name="NavPanel">
                     <TextBlock Text="{l:T 'MITT NÄTVERK', 'MY NETWORK'}" Style="{StaticResource Label}" Margin="12,0,0,8" />
                     <RadioButton x:Name="NavOverview" Style="{StaticResource NavButton}" GroupName="Nav" Tag="Overview" Checked="Nav_Checked" IsChecked="True">
@@ -81,12 +82,12 @@
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xEA18;" /><TextBlock Text="Router" /></StackPanel>
                     </RadioButton>
 
-                    <TextBlock Text="{l:T 'OMGIVNING', 'SURROUNDINGS'}" Style="{StaticResource Label}" Margin="12,22,0,8" />
+                    <TextBlock Text="{l:T 'OMGIVNING', 'SURROUNDINGS'}" Style="{StaticResource Label}" Margin="12,14,0,6" />
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Tag="Nearby" Checked="Nav_Checked">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE704;" /><TextBlock Text="{l:T 'Närliggande nät', 'Nearby networks'}" /></StackPanel>
                     </RadioButton>
 
-                    <TextBlock Text="{l:T 'VERKTYG', 'TOOLS'}" Style="{StaticResource Label}" Margin="12,22,0,8" />
+                    <TextBlock Text="{l:T 'VERKTYG', 'TOOLS'}" Style="{StaticResource Label}" Margin="12,14,0,6" />
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Tag="Tools" Checked="Nav_Checked">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE90F;" /><TextBlock Text="{l:T 'Nätverksverktyg', 'Network tools'}" /></StackPanel>
                     </RadioButton>
@@ -94,7 +95,7 @@
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE916;" /><TextBlock Text="{l:T 'Avbrottslogg', 'Outage log'}" /></StackPanel>
                     </RadioButton>
 
-                    <TextBlock Text="{l:T 'ÖVRIGT', 'OTHER'}" Style="{StaticResource Label}" Margin="12,22,0,8" />
+                    <TextBlock Text="{l:T 'ÖVRIGT', 'OTHER'}" Style="{StaticResource Label}" Margin="12,14,0,6" />
                     <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" Tag="Settings" Checked="Nav_Checked">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE713;" /><TextBlock Text="{l:T 'Inställningar', 'Settings'}" /></StackPanel>
                     </RadioButton>
@@ -102,6 +103,7 @@
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE946;" /><TextBlock Text="{l:T 'Om NetInfo', 'About NetInfo'}" /></StackPanel>
                     </RadioButton>
                 </StackPanel>
+                </ScrollViewer>
             </DockPanel>
         </Border>
 
